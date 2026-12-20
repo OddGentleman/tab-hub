@@ -18,6 +18,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -52,8 +53,11 @@ DEFAULT_CONFIG = {
     "night": {"start": "23:00", "end": "07:00", "brightness": 0.25},
     "power": {"status_url": "", "queue": "", "schedule_url": ""},
     "air_raid": {"enabled": True, "provider": "ubilling", "region": "", "label": ""},
+    "notifications": {"enabled": True, "max": 6, "ignore": []},
+    "apps": {"clock": "com.sec.android.app.clockpackage", "calendar": "com.samsung.android.calendar",
+             "weather": "com.sec.android.daemonapp"},
     "refresh_minutes": {"weather": 15, "rates": 30, "calendar": 10,
-                        "station": 0.5, "schedule": 15, "air_raid": 0.5},
+                        "station": 0.5, "schedule": 15, "air_raid": 0.5, "notifications": 0.08},
 }
 
 
@@ -881,9 +885,94 @@ def get_tablet():
     return out
 
 
+# --------------------------------------------------------------------------- notifications and apps
+
+# Always-on notifications of the hub's own apps and of Android; never shown on the dashboard.
+NOTIF_IGNORE = {"com.termux", "com.termux.boot", "com.github.catfriend1.syncthingfork", "com.tailscale.ipn",
+                "de.ozerov.fully", "ua.ppsmonitor", "android", "com.android.systemui", "com.samsung.android.lool",
+                "com.sec.android.app.launcher", "com.samsung.android.MtpApplication"}
+APP_NAMES = {"org.telegram.messenger": "Telegram", "org.thunderdog.challegram": "Telegram X", "com.viber.voip": "Viber",
+             "com.whatsapp": "WhatsApp", "com.google.android.gm": "Gmail", "com.microsoft.office.outlook": "Outlook",
+             "com.samsung.android.email.provider": "Email", "com.samsung.android.messaging": "Messages",
+             "com.google.android.apps.messaging": "Messages", "com.samsung.android.calendar": "Calendar",
+             "com.google.android.calendar": "Calendar", "com.sec.android.app.clockpackage": "Clock",
+             "com.android.vending": "Play Store", "com.google.android.youtube": "YouTube",
+             "com.facebook.orca": "Messenger", "com.instagram.android": "Instagram", "com.discord": "Discord",
+             "com.Slack": "Slack", "com.microsoft.teams": "Teams", "com.termux.api": "Home hub",
+             "ua.gov.diia.app": "Дія", "com.ftband.mono": "monobank", "ua.privatbank.ap24": "Privat24",
+             "com.github.catfriend1.syncthingfork": "Syncthing", "org.fdroid.fdroid": "F-Droid"}
+PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+
+def app_name(pkg):
+    return APP_NAMES.get(pkg) or pkg.rsplit(".", 1)[-1].replace("_", " ").capitalize()
+
+
+def get_notifications(cfg):
+    """Current notifications from Termux:API (needs Notification access for Termux:API), newest first,
+    without the always-on ones. None when not running on the tablet."""
+    n = cfg.get("notifications") or {}
+    if not n.get("enabled", True):
+        return []
+    try:
+        out = subprocess.run(["termux-notification-list"], capture_output=True, text=True, timeout=15)
+    except FileNotFoundError:
+        return None
+    items = json.loads(out.stdout or "[]")
+    ignore = NOTIF_IGNORE | set(n.get("ignore") or [])
+    seen, res = set(), []
+    for it in sorted(items, key=lambda x: str(x.get("when") or ""), reverse=True):
+        pkg = it.get("packageName") or ""
+        title, text = (it.get("title") or "").strip(), (it.get("content") or "").strip()
+        if pkg in ignore or not (title or text) or (pkg, title, text) in seen:
+            continue
+        seen.add((pkg, title, text))
+        res.append({"package": pkg, "app": app_name(pkg), "title": title[:200], "text": text[:400],
+                    "when": it.get("when")})
+    return res[: int(n.get("max", 6))]
+
+
+_launchers = {"at": 0.0, "map": {}}
+
+
+def launcher_component(pkg):
+    """pkg/activity of an app's launcher entry (Termux may list them with --user 0)."""
+    if pkg not in _launchers["map"] and time.time() - _launchers["at"] > 60:
+        _launchers["at"] = time.time()
+        try:
+            out = subprocess.run(["cmd", "package", "query-activities", "--user", "0", "--brief",
+                                  "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER"],
+                                 capture_output=True, text=True, timeout=20).stdout
+            m = {}
+            for line in out.splitlines():
+                line = line.strip()
+                if "/" in line and " " not in line:
+                    m.setdefault(line.split("/", 1)[0], line)
+            _launchers["map"] = m
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return _launchers["map"].get(pkg)
+
+
+def open_app(cfg, target=None, pkg=None):
+    if target:
+        pkg = (cfg.get("apps") or {}).get(target)
+    if not pkg or not PKG_RE.match(pkg):
+        return False
+    comp = launcher_component(pkg)
+    if not comp:
+        return False
+    r = subprocess.run(["am", "start", "-n", comp], capture_output=True, text=True, timeout=20)
+    ok = r.returncode == 0 and "Error" not in (r.stdout + r.stderr)
+    if not ok:
+        log(f"open {pkg} failed: {(r.stdout + r.stderr).strip()[:200]}")
+    return ok
+
+
 CONFIG = None
 CACHES = {"weather": Cached(get_weather), "rates": Cached(get_rates), "calendar": Cached(get_calendar),
-          "station": Cached(get_station), "schedule": Cached(get_schedule), "air_raid": Cached(get_air_raid)}
+          "station": Cached(get_station), "schedule": Cached(get_schedule), "air_raid": Cached(get_air_raid),
+          "notifications": Cached(get_notifications)}
 
 
 def build_payload():
@@ -912,6 +1001,7 @@ def build_payload():
         "air_raid": CACHES["air_raid"].get(cfg, ttl["air_raid"]),
         "station_history": {"slot_seconds": StationHistory.SLOT, "rows": HISTORY.rows()},
         "tablet": get_tablet(),
+        "notifications": CACHES["notifications"].get(cfg, ttl["notifications"]),
     }
 
 
@@ -973,10 +1063,30 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/data":
                 body = json.dumps(build_payload(), ensure_ascii=False).encode("utf-8")
                 self._send(200, body, "application/json; charset=utf-8")
+            elif path == "/api/notifications":
+                CONFIG.reload_if_changed()
+                cfg = CONFIG.data
+                body = json.dumps(CACHES["notifications"].get(cfg, cfg["refresh_minutes"]["notifications"]),
+                                  ensure_ascii=False).encode("utf-8")
+                self._send(200, body, "application/json; charset=utf-8")
             elif path == "/healthz":
                 self._send(200, b"ok", "text/plain")
             else:
                 self._send(404, b"not found", "text/plain")
+        except Exception as e:
+            log(f"error serving {path}: {e}")
+            self._send(500, f"error: {e}".encode(), "text/plain")
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            if path != "/api/open":
+                self._send(404, b"not found", "text/plain")
+                return
+            n = int(self.headers.get("Content-Length") or 0)
+            req = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+            ok = open_app(CONFIG.data, target=req.get("target"), pkg=req.get("package"))
+            self._send(200 if ok else 404, b"ok" if ok else b"cannot open", "text/plain")
         except Exception as e:
             log(f"error serving {path}: {e}")
             self._send(500, f"error: {e}".encode(), "text/plain")

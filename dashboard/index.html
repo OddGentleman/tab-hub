@@ -163,7 +163,39 @@
   #wx-days .cell.wknd .t { color: var(--up); }
 
   /* agenda */
-  #agenda { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  #lower { flex: 1; min-height: 0; display: flex; }
+  #agenda { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; position: relative; }
+
+  /* notifications beside the calendar (only while there are any) */
+  #notes { flex: 0 0 47%; min-width: 0; min-height: 0; overflow: hidden; position: relative;
+    border-left: 1px solid var(--hair); border-radius: 0; padding-left: 2.2rem; padding-right: 2.2rem; }
+  /* narrower calendar while notifications are shown: time above the title */
+  body.has-notes .ev { grid-template-columns: .7rem 1fr; row-gap: .1rem; padding: .7rem 0; }
+  body.has-notes .ev .dot { grid-column: 1; grid-row: 1 / span 2; height: auto; align-self: stretch; }
+  body.has-notes .ev .when { grid-column: 2; grid-row: 1; font-size: 2.2rem; }
+  body.has-notes .ev .what { grid-column: 2; grid-row: 2; }
+  body.flip.has-notes .ev { grid-template-columns: 1fr .7rem; }
+  body.flip.has-notes .ev .dot { grid-column: 2; }
+  body.flip.has-notes .ev .when, body.flip.has-notes .ev .what { grid-column: 1; }
+  #notes::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4rem;
+    background: linear-gradient(transparent, var(--bg)); }
+  body.flip #lower { flex-direction: row-reverse; }
+  body.flip #notes { border-left: 0; border-right: 1px solid var(--hair); }
+  .notes-head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: .6rem; }
+  .notes-head .n { font-size: 2rem; color: var(--bg); background: var(--accent); border-radius: 1.2rem;
+    padding: 0 1rem; font-weight: 600; line-height: 2.6rem; }
+  .note { display: grid; grid-template-columns: 4.6rem 1fr; gap: 1.4rem; padding: 1.2rem 0; align-items: start; }
+  .note + .note { border-top: 1px solid var(--hair); }
+  .note .av { width: 4.6rem; height: 4.6rem; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 2.3rem; font-weight: 600; color: #0b0c0f; }
+  .note .meta { font-size: 2rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note .ti { font-size: 2.7rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: .2rem; }
+  .note .tx { font-size: 2.3rem; line-height: 1.3; color: var(--dim); margin-top: .2rem; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .note > div { min-width: 0; }
+  .tap { transition: opacity .15s; }
+  .tap:active { opacity: .5; }
   #agenda::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5rem;
     background: linear-gradient(transparent, var(--bg)); }
   .day { font-size: 2.1rem; color: var(--dim); letter-spacing: .08em; font-weight: 500;
@@ -200,6 +232,9 @@
   body.flip .ev .when { order: 2; text-align: right; }
   body.flip .ev .dot { order: 3; }
   body.flip .day, body.flip .empty { text-align: right; }
+  body.flip .note { grid-template-columns: 1fr 4.6rem; text-align: right; }
+  body.flip .note .av { order: 2; }
+  body.flip .notes-head { flex-direction: row-reverse; }
   @media (orientation: landscape) {
     body.flip #root { grid-template-columns: minmax(0, 54fr) minmax(0, 46fr); }
     body.flip #root > .col:first-child { order: 2; }
@@ -239,7 +274,7 @@
       <div id="wx-hours"></div>
       <div id="wx-days"></div>
     </section>
-    <section class="card" id="agenda"></section>
+    <div id="lower"><section class="card" id="agenda"></section><section class="card" id="notes"></section></div>
   </div>
 </div>
 <div id="status"></div>
@@ -256,7 +291,7 @@ const T = {
         allday: "all day", noevents: "Nothing planned", nbu: "NBU", from: "from",
         until: "until", updated: "updated", offline: "server unreachable",
         h: "h", min: "min", in: "in", gridOn: "⚡ Power on", gridOff: "Power off", gridUnk: "Grid ?",
-        planned: "by schedule", left: "left", toFull: "full in", noStation: "Station not connected",
+        planned: "by schedule", left: "left", toFull: "full in", notes: "Notifications", noStation: "Station not connected",
         noStationHint: "turn on sharing in PPSMonitor", tablet: "Tablet", station: "Station", out: "out", inW: "in",
         nextOff: "Outage at", nextOn: "Power back at", noOutToday: "No outages planned", notPublished: "not published yet",
         noOutKnown: "No more outages planned", queue: "queue", raid: "AIR-RAID ALERT", raidPart: "AIR-RAID ALERT (part of region)",
@@ -270,7 +305,7 @@ const T = {
         allday: "весь день", noevents: "Подій немає", nbu: "НБУ", from: "з",
         until: "до", updated: "оновлено", offline: "сервер недоступний",
         h: "год", min: "хв", in: "через", gridOn: "⚡ Світло є", gridOff: "Світла нема", gridUnk: "Мережа ?",
-        planned: "за графіком", left: "залишилось", toFull: "повна через", noStation: "Станція не підключена",
+        planned: "за графіком", left: "залишилось", toFull: "повна через", notes: "Сповіщення", noStation: "Станція не підключена",
         noStationHint: "увімкни обмін даними в PPSMonitor", tablet: "Планшет", station: "Станція", out: "віддає", inW: "отримує",
         nextOff: "Відключення о", nextOn: "Увімкнення о", noOutToday: "Відключень не заплановано", notPublished: "ще не опубліковано",
         noOutKnown: "Більше відключень не заплановано", queue: "черга", raid: "ПОВІТРЯНА ТРИВОГА", raidPart: "ТРИВОГА (частина області)",
@@ -507,6 +542,39 @@ function renderRates(list) {
   }).join("");
 }
 
+// ---- notifications (polled every 5 s) and tapping things to open apps
+function openApp(body) {
+  fetch("/api/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => {});
+}
+const avColor = pkg => {
+  let h = 0; for (const c of pkg) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return ["#8ab4f8", "#b39ddb", "#7fc8d8", "#f6aea9", "#fdd663", "#a8dab5", "#f9b97c"][h % 7];
+};
+function noteWhen(w) {
+  if (!w) return "";
+  const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(String(w));
+  if (!m) return "";
+  return m[1] === ymd(new Date()) ? m[2] : `${m[1].slice(8, 10)}.${m[1].slice(5, 7)} ${m[2]}`;
+}
+function renderNotes(list) {
+  const el = $("notes");
+  document.body.classList.toggle("has-notes", !!(list && list.length));
+  if (!list || !list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="notes-head"><span class="lbl">${L.notes}</span><span class="n">${list.length}</span></div>` +
+    list.map((n, i) => `<div class="note tap" data-i="${i}">
+      <span class="av" style="background:${avColor(n.package)}">${esc((n.app || "?").charAt(0).toUpperCase())}</span>
+      <div><div class="meta">${esc(n.app)}${noteWhen(n.when) ? " · " + noteWhen(n.when) : ""}</div>
+      ${n.title ? `<div class="ti">${esc(n.title)}</div>` : ""}${n.text ? `<div class="tx">${esc(n.text)}</div>` : ""}</div></div>`).join("");
+  el.querySelectorAll(".note").forEach(d => d.onclick = () => openApp({ package: list[+d.dataset.i].package }));
+}
+async function refreshNotes() {
+  try {
+    const r = await fetch("/api/notifications", { cache: "no-store" });
+    if (r.ok) renderNotes((await r.json()).data);
+  } catch (e) { /* the main refresh reports the server being down */ }
+}
+
 function renderAgenda(cal) {
   if (!cal) return;
   const evs = cal.events || [];
@@ -557,6 +625,7 @@ async function refresh() {
     renderWeather(d.weather.data);
     renderRates(d.rates.data);
     renderAgenda(d.calendar.data);
+    renderNotes(d.notifications && d.notifications.data);
     renderPower(d.station, d.schedule, d.station_history);
     renderRaid(d.air_raid);
     renderTablet(d.tablet);
@@ -578,6 +647,10 @@ function shift() {
 }
 
 tick(); refresh();
+$("time").classList.add("tap"); $("time").onclick = () => openApp({ target: "clock" });
+$("weather").classList.add("tap"); $("weather").onclick = () => openApp({ target: "weather" });
+$("agenda").classList.add("tap"); $("agenda").onclick = () => openApp({ target: "calendar" });
+setInterval(refreshNotes, 5 * 1000);
 setInterval(tick, 1000);
 setInterval(refresh, 30 * 1000);
 setInterval(shift, 60 * 1000);

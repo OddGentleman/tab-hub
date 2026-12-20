@@ -32,5 +32,7 @@
     "region": "Івано-Франківська область",
     "label": "Івано-Франківська обл."
   },
+  "notifications": { "enabled": true, "max": 6, "ignore": [] },
+  "apps": { "clock": "com.sec.android.app.clockpackage", "calendar": "com.samsung.android.calendar", "weather": "com.sec.android.daemonapp" },
   "refresh_minutes": { "weather": 15, "rates": 30, "calendar": 10, "station": 0.5, "schedule": 15, "air_raid": 0.5 }
 }
