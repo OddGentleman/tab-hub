@@ -6,12 +6,14 @@ set -uo pipefail
 
 HUB="$HOME/storage/shared/Hub"
 SV="$PREFIX/var/service"
+export SVDIR="$SV"   # set by termux-services only in login shells; `ssh home-tab hubctl ...` has none
 LOGS="$PREFIX/var/log/sv"
 ALL="dashboard navidrome hub-bot sshd"
 
 services() { for s in $ALL; do [ -d "$SV/$s" ] && echo "$s"; done; }
 # The microSD card's root (e.g. /storage/1A2B-3C4D), empty without one.
-card() { ls -d /storage/[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-[0-9A-F][0-9A-F][0-9A-F][0-9A-F] 2>/dev/null | head -n 1; }
+# Read from the mount table: Termux may not list /storage itself.
+card() { grep -oE ' /storage/[0-9A-F]{4}-[0-9A-F]{4} ' /proc/self/mounts 2>/dev/null | head -n 1 | tr -d ' '; }
 
 usage() {
   cat <<EOF

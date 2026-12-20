@@ -13,7 +13,8 @@ HUB="$HOME/storage/shared/Hub"
 SV="$PREFIX/var/service"
 TOML="$HOME/.config/navidrome/navidrome.toml"
 # Music goes on the microSD card (e.g. /storage/1A2B-3C4D) when one is in, otherwise in internal storage.
-CARD=$(ls -d /storage/[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-[0-9A-F][0-9A-F][0-9A-F][0-9A-F] 2>/dev/null | head -n 1 || true)
+# (Termux may not list /storage itself, so the mount table is read instead.)
+CARD=$(grep -oE ' /storage/[0-9A-F]{4}-[0-9A-F]{4} ' /proc/self/mounts 2>/dev/null | head -n 1 | tr -d ' ' || true)
 MUSIC="${HUB_MUSIC:-${CARD:+$CARD/Music}}"
 MUSIC="${MUSIC:-/storage/emulated/0/Music}"
 

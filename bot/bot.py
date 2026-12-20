@@ -222,11 +222,19 @@ CARD_NAME = re.compile(r"[0-9A-F]{4}-[0-9A-F]{4}")
 
 
 def find_card():
-    """The microSD card's root, e.g. /storage/1A2B-3C4D, or None when no card is mounted."""
+    """The microSD card's root, e.g. /storage/1A2B-3C4D, or None when no card is mounted.
+    Read from the mount table: apps such as Termux may not list /storage itself."""
+    names = []
     try:
-        names = sorted(n for n in os.listdir("/storage") if CARD_NAME.fullmatch(n))
+        with open("/proc/self/mounts", encoding="utf-8", errors="replace") as f:
+            names = [p[len("/storage/"):] for line in f for p in line.split()[1:2] if p.startswith("/storage/")]
     except OSError:
-        return None
+        pass
+    try:
+        names += os.listdir("/storage")
+    except OSError:
+        pass
+    names = sorted({n for n in names if CARD_NAME.fullmatch(n)})
     return "/storage/" + names[0] if names else None
 
 

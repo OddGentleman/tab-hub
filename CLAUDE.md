@@ -15,7 +15,7 @@ which appears there as `/storage/emulated/0/Hub` (`~/storage/shared/Hub` in Term
 | SSH | service `sshd`, port 8022 | How Claude Code reaches the tablet. |
 | Syncthing-Fork, Tailscale, Fully Kiosk | Android apps | Configured by hand (see GUIDE.md). Don't change their settings without asking. |
 
-Storage: internal storage is nearly full, so only the apps, Termux and the Hub folder live there. Music and the Syncthing backups (`Backups/...`) live on a 64 GB microSD card at `/storage/XXXX-XXXX` (`ls /storage` shows the id). Syncthing-Fork writes to the card (All files access); Termux can only read it. The bot (`storage_path`, `card_path: "auto"`) and `hubctl health` report both and alert when either is nearly full or the card disappears.
+Storage: internal storage is nearly full, so only the apps, Termux and the Hub folder live there. Music and the Syncthing backups (`Backups/...`) live on a 64 GB microSD card at `/storage/XXXX-XXXX` (`hubctl health` shows it; Termux cannot list `/storage` itself, so the scripts read `/proc/self/mounts`). Syncthing-Fork writes to the card (All files access); Termux can only read it. The bot (`storage_path`, `card_path: "auto"`) and `hubctl health` report both and alert when either is nearly full or the card disappears.
 
 Setup and service definitions: `termux/setup.sh`, which is safe to re-run. Maintenance entry point on the tablet: `termux/hubctl.sh`, installed as `hubctl`.
 
