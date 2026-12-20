@@ -318,6 +318,13 @@ const T = {
 let L = T.en, LOCALE = "en-GB", TZ = undefined, NIGHT = null, PAGE_VERSION = null;
 // ?flip=1 or ?flip=0 pins the mirrored or normal layout (for checking both); otherwise odd hours are mirrored
 const FLIP = new URLSearchParams(location.search).get("flip");
+// night mode: a tap wakes the full dashboard for a minute (every further tap restarts the minute)
+let WAKE_UNTIL = 0;
+document.addEventListener("click", e => {
+  const asleep = document.body.classList.contains("night");
+  if (NIGHT && (asleep || Date.now() < WAKE_UNTIL)) WAKE_UNTIL = Date.now() + 60 * 1000;
+  if (asleep) { e.stopPropagation(); e.preventDefault(); tick(); }   // the waking tap opens nothing
+}, true);
 
 // WMO weather code -> [description index, day icon, night icon]
 function wx(code, isDay) {
@@ -350,6 +357,7 @@ function tick() {
   if (NIGHT) {
     const cur = hm(now), { start, end } = NIGHT;
     const night = !document.body.classList.contains("raid") &&     // an alert overrides night mode
+      Date.now() >= WAKE_UNTIL &&                                    // woken by a tap
       (start > end ? (cur >= start || cur < end) : (cur >= start && cur < end));
     document.body.classList.toggle("night", night);
   }
