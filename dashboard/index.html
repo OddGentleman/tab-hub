@@ -31,7 +31,7 @@
     font-family: "Google Sans", "Roboto", "Segoe UI", system-ui, sans-serif; overflow: hidden;
     -webkit-user-select: none; user-select: none; cursor: none; -webkit-font-smoothing: antialiased; }
   #root { position: absolute; inset: 0; padding: 2.4rem 2vw; display: grid;
-    grid-template-columns: 46fr 54fr; gap: 1.6rem 1.4vw; transition: transform 2s ease, opacity 2s ease, top .4s ease; }
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 1.6rem 1.4vw; transition: transform 2s ease, opacity 2s ease, top .4s ease; }
   .col { display: flex; flex-direction: column; gap: 1.6rem; min-height: 0; }
   .card { background: var(--card); border-radius: var(--radius); padding: 2.2rem 2.6rem; flex: none; min-width: 0;
     transition: background 2s ease; }
