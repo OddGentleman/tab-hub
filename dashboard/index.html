@@ -12,8 +12,9 @@
   html { font-size: 1vh; }
   :root {
     --bg: #000;
-    --card: #111317;       /* card surface */
-    --card-2: #191c22;     /* inset surfaces: bars, chips */
+    --card: #000;          /* sections sit straight on black: unlit OLED pixels */
+    --card-2: #15171c;     /* small inset surfaces only: chips, pills, bars */
+    --hair: #1c1f25;       /* hairline dividers between sections */
     --line: #23262e;
     --fg: #eceef2;
     --dim: #8b919e;
@@ -32,10 +33,13 @@
     -webkit-user-select: none; user-select: none; cursor: none; -webkit-font-smoothing: antialiased; }
   #root { position: absolute; inset: 0; padding: 2.4rem 2vw; display: grid;
     grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 1.6rem 1.4vw; transition: transform 2s ease, opacity 2s ease, top .4s ease; }
-  .col { display: flex; flex-direction: column; gap: 1.6rem; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 0; min-height: 0; }
   .card { background: var(--card); border-radius: var(--radius); padding: 2.2rem 2.6rem; flex: none; min-width: 0;
     transition: background 2s ease; }
   .card:empty, #rates:empty { display: none; }
+  .col > * + * { border-top: 1px solid var(--hair); border-radius: 0; }
+  .rate + .rate { border-left: 1px solid var(--hair); border-radius: 0; }
+  body.flip .rate + .rate { border-left: 0; border-right: 1px solid var(--hair); }
   .tnum { font-variant-numeric: tabular-nums; }
   .lbl { font-size: 2.2rem; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
 
@@ -92,7 +96,7 @@
   .sched-row { display: grid; grid-template-columns: 12rem 1fr; align-items: center; gap: 1.2rem; margin-top: 1rem; }
   .sched-row .lbl { font-size: 1.9rem; }
   .sched { position: relative; height: 1.8rem; background: var(--card-2); border-radius: .9rem; overflow: hidden; }
-  .sched.unknown { background: repeating-linear-gradient(135deg, var(--card-2) 0 .9rem, var(--card) .9rem 1.8rem); }
+  .sched.unknown { background: repeating-linear-gradient(135deg, var(--card-2) 0 .9rem, var(--bg) .9rem 1.8rem); }
   .sched .off { position: absolute; top: 0; bottom: 0; background: var(--up); opacity: .75; }
   .sched .now { position: absolute; top: 0; bottom: 0; width: .5rem; background: #fff; border-radius: .25rem; }
   .sched-na { font-size: 1.9rem; color: var(--faint); position: absolute; inset: 0; display: flex;
@@ -107,8 +111,8 @@
   .chart { width: 100%; height: 8rem; display: block; margin-top: .6rem; }
 
   /* rates */
-  #rates { margin-top: auto; display: flex; gap: 1.4vw; padding: 0; background: none; }
-  .rate { flex: 1; min-width: 0; background: var(--card); border-radius: var(--radius); padding: 1.8rem 2.4rem 1.4rem; }
+  #rates { margin-top: auto; display: flex; gap: 0; padding: 0; background: none; }
+  .rate { flex: 1; min-width: 0; padding: 1.8rem 2.6rem 1.4rem; }
   .rate-main { display: flex; align-items: baseline; gap: 1.2rem; margin-top: .4rem; }
   .rate-val { font-size: 4.6rem; white-space: nowrap; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .rate-delta { font-size: 2.2rem; font-variant-numeric: tabular-nums; padding: .3rem 1rem; border-radius: 1.4rem; font-weight: 500;
@@ -145,7 +149,7 @@
   #wx-meta { font-size: 2.3rem; color: var(--dim); margin-top: .5rem; line-height: 1.45; white-space: nowrap; }
   #wx-hours, #wx-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     text-align: center; font-variant-numeric: tabular-nums; }
-  #wx-hours { margin-top: 2rem; padding: 1.2rem .6rem; background: var(--card-2); border-radius: 2rem; }
+  #wx-hours { margin-top: 2rem; padding: 1.4rem 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
   #wx-days { margin-top: 1.2rem; gap: .6rem; }
   #wx-days .cell { padding: 1rem 0 .6rem; border-radius: 1.8rem; }
   .cell .t .mm { font-size: .7em; color: var(--faint); }
@@ -161,7 +165,7 @@
   /* agenda */
   #agenda { flex: 1; min-height: 0; overflow: hidden; position: relative; }
   #agenda::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5rem;
-    background: linear-gradient(transparent, var(--card)); border-radius: 0 0 var(--radius) var(--radius); }
+    background: linear-gradient(transparent, var(--bg)); }
   .day { font-size: 2.1rem; color: var(--dim); letter-spacing: .08em; font-weight: 500;
     margin: 1.8rem 0 .6rem; }
   .day:first-child { margin-top: 0; }
