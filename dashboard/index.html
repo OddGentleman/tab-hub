@@ -72,8 +72,9 @@
   .pw-side { display: flex; flex-direction: column; gap: .5rem; font-size: 2.6rem; color: var(--dim);
     font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; }
   .pw-side .big { font-size: 3.4rem; color: var(--fg); }
-  .pw-none { display: flex; align-items: center; gap: 1.4rem; font-size: 3rem; color: var(--dim); }
-  .pw-none small { display: block; font-size: 2.2rem; color: var(--faint); margin-top: .3rem; }
+  .pw-none { display: flex; align-items: center; gap: 1.4rem; font-size: 3rem; color: var(--dim); min-width: 0; white-space: nowrap; }
+  .pw-none > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pw-none small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 2.2rem; color: var(--faint); margin-top: .3rem; }
   .pw-none .ico { width: 6rem; height: 6rem; border-radius: 50%; background: var(--card-2); display: flex;
     align-items: center; justify-content: center; font-size: 3rem; flex: none; }
   .grid { font-size: 2.8rem; font-weight: 500; padding: 1rem 2rem; border-radius: 2.4rem; margin-left: auto;
@@ -106,8 +107,9 @@
   #rates { margin-top: auto; display: flex; gap: 1.4vw; padding: 0; background: none; }
   .rate { flex: 1; min-width: 0; background: var(--card); border-radius: var(--radius); padding: 1.8rem 2.4rem 1.4rem; }
   .rate-main { display: flex; align-items: baseline; gap: 1.2rem; margin-top: .4rem; }
-  .rate-val { font-size: 5rem; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-  .rate-delta { font-size: 2.2rem; font-variant-numeric: tabular-nums; padding: .3rem 1rem; border-radius: 1.4rem; font-weight: 500; }
+  .rate-val { font-size: 4.6rem; white-space: nowrap; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .rate-delta { font-size: 2.2rem; font-variant-numeric: tabular-nums; padding: .3rem 1rem; border-radius: 1.4rem; font-weight: 500;
+    white-space: nowrap; flex: none; }
   .rate-delta.up { background: rgba(242, 139, 130, .14); }
   .rate-delta.down { background: rgba(129, 201, 149, .13); }
   .rate-next { font-size: 2.1rem; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap;
