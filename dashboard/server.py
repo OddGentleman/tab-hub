@@ -1064,8 +1064,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.dumps(build_payload(), ensure_ascii=False).encode("utf-8")
                 self._send(200, body, "application/json; charset=utf-8")
             elif path == "/api/notifications":
-                CONFIG.reload_if_changed()
-                cfg = CONFIG.data
+                cfg = CONFIG.data   # config reloads happen in build_payload, which also clears the caches
                 body = json.dumps(CACHES["notifications"].get(cfg, cfg["refresh_minutes"]["notifications"]),
                                   ensure_ascii=False).encode("utf-8")
                 self._send(200, body, "application/json; charset=utf-8")
