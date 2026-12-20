@@ -1,0 +1,8 @@
+# secrets: calendar URLs, Telegram token, Syncthing API key
+dashboard/config.json
+bot/config.json
+__pycache__/
+
+# local Claude Code settings and test leftovers
+.claude/settings.local.json
+*.pyc

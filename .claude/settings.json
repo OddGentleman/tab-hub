@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh home-tab hubctl status:*)",
+      "Bash(ssh home-tab hubctl health:*)",
+      "Bash(ssh home-tab hubctl logs:*)",
+      "Bash(ssh home-tab hubctl dashboard-test:*)",
+      "Bash(ssh home-tab hubctl bot-test:*)"
+    ]
+  }
+}

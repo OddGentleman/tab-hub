@@ -1,0 +1,3 @@
+# Keep LF everywhere: the working copy syncs to the tablet, where bash and Python run the files.
+* text=auto eol=lf
+*.png binary

@@ -1,0 +1,36 @@
+{
+  "bind": "127.0.0.1",
+  "port": 8080,
+  "timezone": "Europe/Kyiv",
+  "lang": "uk",
+  "location": { "name": "Ivano-Frankivsk", "lat": 48.92, "lon": 24.71 },
+  "currencies": ["USD", "EUR"],
+  "rate_history_days": 30,
+  "calendars": [
+    {
+      "name": "Family",
+      "url": "https://calendar.google.com/calendar/ical/REPLACE_ME/private-REPLACE_ME/basic.ics",
+      "color": "#4f9cf9"
+    },
+    {
+      "name": "Holidays",
+      "url": "https://calendar.google.com/calendar/ical/uk.ukrainian%23holiday%40group.v.calendar.google.com/public/basic.ics",
+      "color": "#f5a524"
+    }
+  ],
+  "days_ahead": 7,
+  "max_events": 20,
+  "weather": { "hourly_hours": 24, "hourly_step": 2, "days": 7 },
+  "night": { "start": "23:00", "end": "07:00", "brightness": 0.25 },
+  "power": {
+    "status_url": "http://127.0.0.1:8765/status",
+    "queue": "4.2"
+  },
+  "air_raid": {
+    "enabled": true,
+    "provider": "ubilling",
+    "region": "Івано-Франківська область",
+    "label": "Івано-Франківська обл."
+  },
+  "refresh_minutes": { "weather": 15, "rates": 30, "calendar": 10, "station": 0.5, "schedule": 15, "air_raid": 0.5 }
+}

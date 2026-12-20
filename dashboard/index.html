@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Home dashboard</title>
+<style>
+  /* Laid out for the Galaxy Tab S5e in landscape (16:10, 1280x800 CSS px).
+     1rem = 1vh, so everything scales with the screen height; portrait mode only changes the root size. */
+  html { font-size: 1vh; }
+  :root {
+    --bg: #000;            /* pure black = pixels off on OLED */
+    --fg: #e8e8e8;
+    --dim: #8a8a8a;
+    --faint: #3a3a3a;
+    --accent: #4f9cf9;
+    --up: #e5484d;         /* UAH weaker (rate up), power off */
+    --down: #46a758;       /* UAH stronger (rate down), power on */
+    --warn: #f5a524;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--fg);
+    font-family: "Roboto", "Segoe UI", system-ui, sans-serif; overflow: hidden;
+    -webkit-user-select: none; user-select: none; cursor: none; }
+  #root { position: absolute; inset: 0; padding: 3rem 3vw 3.5rem; display: grid;
+    grid-template-columns: 47fr 53fr; gap: 3vw; transition: transform 2s ease, opacity 2s ease; }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .lbl { font-size: 2.5rem; color: var(--dim); letter-spacing: .05em; text-transform: uppercase; }
+
+  /* clock */
+  #time { font-size: 18.5rem; font-weight: 200; line-height: .92; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums; }
+  #secs { font-size: 6rem; color: var(--dim); font-weight: 300; margin-left: .8rem; }
+  #date { font-size: 4.4rem; margin-top: .2rem; }
+  #raidlog { font-size: 2.7rem; color: var(--dim); margin-top: .6rem; flex: none; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  #raidlog:empty { display: none; }
+  #raidlog b { color: var(--fg); font-weight: 400; }
+  #raidlog.on { color: #ff6b70; }
+  #raidlog.on b { color: #fff; }
+  #raidlog.off b { color: var(--down); }
+
+  /* power: station + grid + schedule + 24 h history */
+  #power { margin-top: 1.6rem; border-top: 1px solid var(--faint); padding-top: 1.4rem; flex: none; }
+  #power:empty { display: none; }
+  .pw-row { display: flex; align-items: center; gap: 1.6rem; }
+  .batt { position: relative; width: 9rem; height: 4.6rem; border: .5rem solid var(--dim); border-radius: 1rem; flex: none; }
+  .batt::after { content: ""; position: absolute; right: -1.5rem; top: 1.2rem; width: 1rem; height: 1.6rem;
+    background: var(--dim); border-radius: 0 .5rem .5rem 0; }
+  .batt-fill { position: absolute; left: .4rem; top: .4rem; bottom: .4rem; border-radius: .4rem; }
+  .pw-pct { font-size: 7rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; margin-left: 1rem; }
+  .pw-side { display: flex; flex-direction: column; gap: .2rem; font-size: 2.7rem; color: var(--dim);
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .grid { font-size: 3.6rem; padding: .4rem 1.6rem; border-radius: 1.2rem; margin-left: auto; white-space: nowrap; }
+  .grid small { font-size: 2.4rem; opacity: .85; }
+  .grid.on { color: var(--down); border: 1px solid var(--down); }
+  .grid.off { color: #fff; background: var(--up); }
+  .grid.unk { color: var(--dim); border: 1px solid var(--faint); }
+  .pw-next { font-size: 3.1rem; color: var(--dim); margin-top: 1rem; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .pw-next b { color: var(--fg); font-weight: 400; }
+  .sched-row { display: grid; grid-template-columns: 13rem 1fr; align-items: center; gap: 1.2rem; margin-top: .8rem; }
+  .sched-row .lbl { font-size: 2.3rem; }
+  .sched { position: relative; height: 2rem; background: #1c2a1e; border-radius: 1rem; overflow: hidden; }
+  .sched.unknown { background: repeating-linear-gradient(135deg, #1a1a1a 0 1rem, #000 1rem 2rem); }
+  .sched .off { position: absolute; top: 0; bottom: 0; background: var(--up); opacity: .8; }
+  .sched .now { position: absolute; top: -.2rem; bottom: -.2rem; width: .6rem; background: #fff; border-radius: .3rem; }
+  .sched-na { font-size: 2.3rem; color: var(--faint); position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; }
+  .axis { display: flex; justify-content: space-between; font-size: 2.1rem; color: #5a5a5a; margin-top: .3rem;
+    font-variant-numeric: tabular-nums; }
+  .sched-axis { margin-left: 14.2rem; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.2rem; }
+  .chart-head .leg { font-size: 2.2rem; color: #6a6a6a; }
+  .chart-head .leg i { display: inline-block; width: 2.4rem; height: 1rem; border-radius: .3rem; margin: 0 .5rem 0 1.4rem;
+    vertical-align: middle; }
+  .chart { width: 100%; height: 9rem; display: block; margin-top: .6rem; }
+
+  /* rates */
+  #rates { margin-top: auto; display: flex; gap: 3vw; border-top: 1px solid var(--faint); padding-top: 1.2rem; flex: none; }
+  #rates:empty { display: none; }
+  .rate { flex: 1; min-width: 0; }
+  .rate-main { display: flex; align-items: baseline; gap: 1.2rem; }
+  .rate-val { font-size: 5.6rem; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .rate-delta { font-size: 2.7rem; font-variant-numeric: tabular-nums; }
+  .rate-next { font-size: 2.4rem; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .spark { width: 100%; height: 3.6rem; display: block; margin-top: .4rem; }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--dim); }
+
+  /* air-raid banner */
+  #raid { position: absolute; left: 0; right: 0; top: 0; height: 10rem; z-index: 5; display: none;
+    align-items: center; gap: 2vw; padding: 0 3vw; font-size: 5.5rem; color: #fff; background: #a3001a; }
+  #raid .pulse { width: 3rem; height: 3rem; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; flex: none; }
+  #raid .sub { font-size: 3.8rem; opacity: .85; margin-left: auto; white-space: nowrap; }
+  #raid.clear { background: #0f4d26; }
+  #raid.clear .pulse { animation: none; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+  body.raid #raid { display: flex; }
+  body.raid #root { top: 10rem; }
+  body.raid #time { font-size: 13rem; }
+  body.raid .spark, body.raid .rate-next { display: none; }
+  body.raid .chart { height: 6rem; }
+
+  /* weather */
+  #wx-now { display: flex; align-items: center; gap: 2rem; }
+  #wx-icon { font-size: 10rem; line-height: 1; }
+  #wx-temp { font-size: 10rem; font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; }
+  #wx-now > div:last-child { min-width: 0; }
+  #wx-desc { font-size: 3.8rem; white-space: nowrap; }
+  #wx-meta { font-size: 2.6rem; color: var(--dim); margin-top: .4rem; line-height: 1.35; white-space: nowrap; }
+  #wx-hours, #wx-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    text-align: center; font-variant-numeric: tabular-nums; }
+  #wx-hours { margin-top: 1.8rem; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); padding: 1rem 0; }
+  #wx-days { margin-top: 1rem; }
+  .cell .t .mm { font-size: .7em; color: #5a5a5a; }
+  .cell .t { font-size: 2.4rem; color: var(--dim); white-space: nowrap; }
+  .cell .i { font-size: 4.2rem; line-height: 1.3; }
+  .cell .v { font-size: 3.2rem; white-space: nowrap; }
+  .cell .p { font-size: 2.3rem; color: var(--accent); min-height: 2.6rem; white-space: nowrap; }
+  .no-pop .cell .p { display: none; }
+  .cell .lo { color: var(--dim); }
+  #wx-days .cell .t { text-transform: capitalize; }
+  #wx-days .cell.wknd .t { color: #c98a8a; }
+
+  /* agenda */
+  #agenda { margin-top: 1.4rem; flex: 1; min-height: 0; overflow: hidden; position: relative;
+    border-top: 1px solid var(--faint); padding-top: 1.4rem; }
+  #agenda::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5rem;
+    background: linear-gradient(transparent, var(--bg)); }
+  .day { font-size: 2.6rem; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; margin: 1.2rem 0 .4rem; }
+  .day:first-child { margin-top: 0; }
+  .ev { display: grid; grid-template-columns: 1.2rem 17rem 1fr; align-items: baseline; gap: 1.4rem;
+    font-size: 3.6rem; line-height: 1.4; white-space: nowrap; }
+  .ev .dot { width: 1.2rem; height: 1.2rem; border-radius: 50%; align-self: center; }
+  .ev .when { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 3rem; overflow: hidden; text-overflow: ellipsis; }
+  .ev .what { overflow: hidden; text-overflow: ellipsis; }
+  .ev .loc { color: var(--dim); font-size: 2.8rem; margin-left: 1rem; }
+  .ev.now .when { color: var(--accent); }
+  .empty { color: var(--dim); font-size: 3.6rem; }
+
+  #status { position: absolute; right: 3vw; bottom: 1rem; font-size: 2.2rem; color: var(--faint); }
+  #status.err { color: var(--up); }
+
+  /* night mode: only the clock, dimmed */
+  body.night #root { opacity: var(--night-opacity, .25); }
+  body.night .hide-night { visibility: hidden; }
+
+  /* portrait (tablet turned 90°): one column, everything a bit smaller */
+  @media (orientation: portrait) {
+    html { font-size: .56vh; }
+    #root { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 3rem; padding: 4rem 5vw; }
+    #wx-hours { margin-top: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<div id="raid"><span class="pulse"></span><span id="raid-text"></span><span class="sub" id="raid-sub"></span></div>
+<div id="root">
+  <div class="col">
+    <div><span id="time">--:--</span><span id="secs"></span></div>
+    <div id="date"></div>
+    <div id="raidlog" class="hide-night"></div><!-- current air-raid status -->
+    <div id="power" class="hide-night"></div>
+    <div id="rates" class="hide-night"></div>
+  </div>
+  <div class="col hide-night">
+    <div id="wx-now">
+      <div id="wx-icon"></div>
+      <div id="wx-temp"></div>
+      <div><div id="wx-desc"></div><div id="wx-meta"></div></div>
+    </div>
+    <div id="wx-hours"></div>
+    <div id="wx-days"></div>
+    <div id="agenda"></div>
+  </div>
+</div>
+<div id="status"></div>
+
+<script>
+"use strict";
+const T = {
+  en: { feels: "feels", wind: "wind", gusts: "gusts", hum: "humidity", ms: "m/s", hpa: "hPa", mm: "mm",
+        today: "Today", tomorrow: "Tomorrow",
+        allday: "all day", noevents: "Nothing planned", nbu: "NBU", from: "from",
+        until: "until", updated: "updated", offline: "server unreachable",
+        h: "h", min: "min", in: "in", gridOn: "⚡ Power on", gridOff: "Power off", gridUnk: "Grid ?",
+        planned: "by schedule", left: "left", toFull: "full in", noStation: "Station: no data",
+        nextOff: "Outage at", nextOn: "Power back at", noOutToday: "No outages planned", notPublished: "not published yet",
+        noOutKnown: "No more outages planned", queue: "queue", raid: "AIR-RAID ALERT", raidPart: "AIR-RAID ALERT (part of region)",
+        allClear: "All clear", since: "since", chart: "Last 24 hours", charge: "charge", noGrid: "no power", load: "load",
+        raidStOn: "🚨 <b>Air-raid alert</b>", raidStPart: "🚨 <b>Alert in part of the region</b>",
+        raidStOff: "🛡 <b>No air-raid alert</b>", raidEnded: "all clear at",
+        wx: ["Clear","Mainly clear","Partly cloudy","Overcast","Fog","Drizzle","Freezing drizzle","Rain",
+             "Freezing rain","Snow","Snow grains","Showers","Snow showers","Thunderstorm","Thunderstorm, hail"] },
+  uk: { feels: "відчувається", wind: "вітер", gusts: "пориви", hum: "вологість", ms: "м/с", hpa: "гПа", mm: "мм",
+        today: "Сьогодні", tomorrow: "Завтра",
+        allday: "весь день", noevents: "Подій немає", nbu: "НБУ", from: "з",
+        until: "до", updated: "оновлено", offline: "сервер недоступний",
+        h: "год", min: "хв", in: "через", gridOn: "⚡ Світло є", gridOff: "Світла нема", gridUnk: "Мережа ?",
+        planned: "за графіком", left: "залишилось", toFull: "повна через", noStation: "Станція: немає даних",
+        nextOff: "Відключення о", nextOn: "Увімкнення о", noOutToday: "Відключень не заплановано", notPublished: "ще не опубліковано",
+        noOutKnown: "Більше відключень не заплановано", queue: "черга", raid: "ПОВІТРЯНА ТРИВОГА", raidPart: "ТРИВОГА (частина області)",
+        allClear: "Відбій тривоги", since: "з", chart: "За 24 години", charge: "заряд", noGrid: "без світла", load: "споживання",
+        raidStOn: "🚨 <b>Повітряна тривога</b>", raidStPart: "🚨 <b>Тривога в частині області</b>",
+        raidStOff: "🛡 <b>Тривоги немає</b>", raidEnded: "відбій о",
+        wx: ["Ясно","Переважно ясно","Мінлива хмарність","Хмарно","Туман","Мряка","Мряка з льодом","Дощ",
+             "Крижаний дощ","Сніг","Снігова крупа","Злива","Сніговий заряд","Гроза","Гроза з градом"] },
+};
+let L = T.en, LOCALE = "en-GB", TZ = undefined, NIGHT = null, PAGE_VERSION = null;
+
+// WMO weather code -> [description index, day icon, night icon]
+function wx(code, isDay) {
+  const m = [
+    [[0], 0, "☀️", "🌙"], [[1], 1, "🌤️", "🌙"], [[2], 2, "⛅", "☁️"], [[3], 3, "☁️", "☁️"],
+    [[45, 48], 4, "🌫️", "🌫️"], [[51, 53, 55], 5, "🌦️", "🌧️"], [[56, 57], 6, "🌧️", "🌧️"],
+    [[61, 63, 65], 7, "🌧️", "🌧️"], [[66, 67], 8, "🌧️", "🌧️"], [[71, 73, 75], 9, "🌨️", "🌨️"],
+    [[77], 10, "🌨️", "🌨️"], [[80, 81, 82], 11, "🌦️", "🌧️"], [[85, 86], 12, "🌨️", "🌨️"],
+    [[95], 13, "⛈️", "⛈️"], [[96, 99], 14, "⛈️", "⛈️"],
+  ].find(r => r[0].includes(code)) || [[], 3, "☁️", "☁️"];
+  return { text: L.wx[m[1]], icon: isDay === 0 ? m[3] : m[2] };
+}
+
+const $ = id => document.getElementById(id);
+const fmt = (opts, d = new Date()) => new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, ...opts }).format(d);
+const hm = d => fmt({ hour: "2-digit", minute: "2-digit", hour12: false }, d);
+const deg = v => `${Math.round(v)}°`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// "YYYY-MM-DD" of a Date in the dashboard's time zone
+const ymd = d => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+const plusDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const localHHMM = iso => iso.slice(11, 16);   // Open-Meteo times are already local
+const nowMinutes = () => { const [hh, mm] = hm(new Date()).split(":").map(Number); return hh * 60 + mm; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function tick() {
+  const now = new Date();
+  $("time").textContent = hm(now);
+  $("secs").textContent = fmt({ second: "2-digit" }, now).padStart(2, "0");
+  $("date").textContent = cap(fmt({ weekday: "long", day: "numeric", month: "long" }, now));
+  if (NIGHT) {
+    const cur = hm(now), { start, end } = NIGHT;
+    const night = !document.body.classList.contains("raid") &&     // an alert overrides night mode
+      (start > end ? (cur >= start || cur < end) : (cur >= start && cur < end));
+    document.body.classList.toggle("night", night);
+    $("secs").style.display = night ? "none" : "";
+  }
+}
+
+function renderWeather(w) {
+  if (!w) return;
+  const c = w.current, x = wx(c.code, c.is_day);
+  $("wx-icon").textContent = x.icon;
+  $("wx-temp").textContent = deg(c.temp);
+  const t0 = w.daily[0];
+  $("wx-desc").textContent = x.text + (t0 ? ` · ${deg(t0.max)} / ${deg(t0.min)}` : "");
+  const lines = [[`${L.feels} ${deg(c.feels)}`, `${L.hum} ${c.humidity}%`],
+    [`${L.wind} ${Math.round(c.wind)}${c.gusts ? `–${Math.round(c.gusts)}` : ""} ${L.ms}`]];
+  if (c.pressure) lines[1].push(`${Math.round(c.pressure)} ${L.hpa}`);
+  if (t0) lines.push([`☀ ${localHHMM(t0.sunrise)} – ${localHHMM(t0.sunset)}`]);
+  if (t0 && t0.rain_mm >= 0.5) lines[lines.length - 1].push(`☂ ${t0.rain_mm.toFixed(1)} ${L.mm}`);
+  $("wx-meta").innerHTML = lines.map(l => esc(l.join(" · "))).join("<br>");
+  const days = w.daily.slice(1, 8);
+  $("wx-hours").classList.toggle("no-pop", !w.hourly.some(h => h.pop >= 20));
+  $("wx-days").classList.toggle("no-pop", !days.some(d => d.pop >= 20));
+  $("wx-hours").innerHTML = w.hourly.map(h => {
+    const y = wx(h.code, h.is_day);
+    return `<div class="cell"><div class="t">${h.time.slice(11, 13)}<span class="mm">:00</span></div><div class="i">${y.icon}</div>
+      <div class="v">${deg(h.temp)}</div><div class="p">${h.pop >= 20 ? h.pop + "%" : ""}</div></div>`;
+  }).join("");
+  $("wx-days").innerHTML = days.map(d => {
+    const y = wx(d.code, 1), dt = new Date(d.date + "T12:00:00Z");
+    const name = fmt({ weekday: "short" }, dt), wd = dt.getUTCDay();
+    return `<div class="cell${wd === 0 || wd === 6 ? " wknd" : ""}"><div class="t">${esc(name)} ${dt.getUTCDate()}</div>
+      <div class="i">${y.icon}</div>
+      <div class="v">${deg(d.max)} <span class="lo">${deg(d.min)}</span></div>
+      <div class="p">${d.pop >= 20 ? d.pop + "%" : ""}</div></div>`;
+  }).join("");
+}
+
+const dur = mins => {
+  mins = Math.max(0, Math.round(mins));
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h ? `${h} ${L.h}${m ? ` ${m} ${L.min}` : ""}` : `${m} ${L.min}`;
+};
+
+function schedBar(periods, nowMin) {
+  if (!periods) return `<div class="sched unknown"><span class="sched-na">${L.notPublished}</span></div>`;
+  return `<div class="sched">${periods.map(([a, b]) =>
+    `<span class="off" style="left:${a / 14.4}%;width:${(b - a) / 14.4}%"></span>`).join("")}${
+    nowMin === null ? "" : `<span class="now" style="left:calc(${nowMin / 14.4}% - .3rem)"></span>`}</div>`;
+}
+
+// 24 h chart: battery % line, grid-off slots in red, output power as a faint area
+function historyChart(hist) {
+  const rows = (hist && hist.rows) || [], slot = (hist && hist.slot_seconds) || 300;
+  if (rows.length < 2) return "";
+  const W = 600, H = 100, end = Date.now() / 1000, start = end - 86400;
+  const X = t => ((t - start) / 86400 * W).toFixed(1);
+  const maxOut = Math.max(50, ...rows.map(r => r[3] || 0));
+  let line = "", area = "", off = "", prev = null;
+  for (const [t, b, g, o] of rows) {
+    if (t + slot < start) continue;
+    const gap = prev === null || t - prev > 2 * slot;
+    if (b !== null) line += `${gap ? "M" : "L"}${X(t + slot / 2)},${(H - 4 - b / 100 * (H - 8)).toFixed(1)}`;
+    if (o !== null) area += `<rect x="${X(t)}" y="${(H - o / maxOut * 45).toFixed(1)}" width="${(slot / 86400 * W + .3).toFixed(2)}" height="${(o / maxOut * 45).toFixed(1)}"/>`;
+    if (g === 0) off += `<rect x="${X(t)}" y="0" width="${(slot / 86400 * W + .3).toFixed(2)}" height="${H}"/>`;
+    prev = t;
+  }
+  const ticks = [0, 6, 12, 18, 24].map(k => `<span>${k === 24 ? "" : hm(new Date((start + k * 3600) * 1000))}</span>`).join("");
+  const grid = [25, 50, 75].map(p => `<line x1="0" x2="${W}" y1="${H - 4 - p / 100 * (H - 8)}" y2="${H - 4 - p / 100 * (H - 8)}"/>`).join("");
+  return `<div class="chart-head"><span class="lbl">${L.chart}</span><span class="leg">
+      <i style="background:var(--accent)"></i>${L.charge}<i style="background:var(--up);opacity:.5"></i>${L.noGrid}<i style="background:#555"></i>${L.load} ≤ ${Math.round(maxOut)} W</span></div>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <g fill="var(--up)" opacity=".28">${off}</g>
+      <g stroke="#222" stroke-width="1" vector-effect="non-scaling-stroke">${grid}</g>
+      <g fill="#555" opacity=".7">${area}</g>
+      <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    </svg><div class="axis">${ticks}<span>${hm(new Date())}</span></div>`;
+}
+
+function renderPower(st, sch, hist) {
+  const s = st && st.data, sum = sch && sch.summary;
+  if (!s && !sum && !(st && st.error)) { $("power").innerHTML = ""; return; }
+  let html = '<div class="pw-row">';
+  const ok = s && !s.stale && s.battery !== null && s.battery !== undefined;
+  if (ok) {
+    const b = Math.round(s.battery), col = b > 50 ? "var(--down)" : b > 20 ? "var(--warn)" : "var(--up)";
+    html += `<span class="batt"><span class="batt-fill" style="width:calc(${b}% - .8rem);background:${col}"></span></span>
+             <span class="pw-pct">${b}%</span>`;
+    const side = [];
+    if (s.charging && s.time_to_full_minutes > 0) side.push(`⚡ ${L.toFull} ${dur(s.time_to_full_minutes)}`);
+    else if (s.remaining_minutes > 0) side.push(`⏱ ${L.left} ${dur(s.remaining_minutes)}`);
+    const w = [];
+    if (s.output_watts !== null && s.output_watts !== undefined) w.push(`↓ ${Math.round(s.output_watts)} W`);
+    if (s.input_watts > 0) w.push(`↑ ${Math.round(s.input_watts)} W`);
+    if (w.length) side.push(w.join(" · "));
+    html += `<span class="pw-side">${side.map(x => `<span>${x}</span>`).join("")}</span>`;
+  } else {
+    html += `<span class="pw-side" style="font-size:3.4rem">🔋 ${L.noStation}</span>`;
+  }
+  // actual grid state from the station; otherwise the planned state from the schedule
+  let grid = ok ? s.grid_present : null, plannedTag = "";
+  if ((grid === null || grid === undefined) && sum && sum.known) { grid = !sum.planned_off; plannedTag = ` <small>(${L.planned})</small>`; }
+  const gcls = grid === true ? "on" : grid === false ? "off" : "unk";
+  const glbl = grid === true ? L.gridOn : grid === false ? L.gridOff : L.gridUnk;
+  html += `<span class="grid ${gcls}">${glbl}${plannedTag}</span></div>`;
+  if (sum && sum.known) {
+    const now = new Date();
+    let line;
+    if (sum.next) {
+      const at = new Date(sum.next.at), lead = sum.next.type === "on" ? L.nextOn : L.nextOff;
+      const until = sum.next.type === "off" && sum.next.until && !sum.next.uncertain ? `–${hm(new Date(sum.next.until))}` : "";
+      const day = ymd(at) !== ymd(now) ? ` (${L.tomorrow.toLowerCase()})` : "";
+      line = `${lead} <b>${hm(at)}${until}</b>${day} · ${L.in} ${dur((at - now) / 60000)}${sum.next.uncertain ? "?" : ""}`;
+    } else {
+      line = sum.today && sum.today.length ? L.noOutKnown : L.noOutToday;
+    }
+    html += `<div class="pw-next">${line}${sum.queue ? ` · ${L.queue} ${esc(sum.queue)}` : ""}</div>`;
+    html += `<div class="sched-row"><span class="lbl">${L.today}</span>${schedBar(sum.today, nowMinutes())}</div>
+      <div class="sched-row"><span class="lbl">${L.tomorrow}</span>${schedBar(sum.tomorrow, null)}</div>
+      <div class="axis sched-axis"><span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>`;
+  }
+  html += historyChart(hist);
+  $("power").innerHTML = html;
+}
+
+function renderRaid(r) {
+  const a = r && r.data;
+  const recentClear = a && !a.active && a.ended_at && (Date.now() - new Date(a.ended_at)) < 15 * 60000;
+  const show = a && (a.active || recentClear);
+  document.body.classList.toggle("raid", !!show);
+  // current alert status under the date
+  const st = $("raidlog");
+  st.className = a ? (a.active ? "on" : "off") : "";
+  if (!a) st.innerHTML = "";
+  else if (a.active) {
+    st.innerHTML = `${a.partial ? L.raidStPart : L.raidStOn} · ${esc(a.region)}` +
+      (a.since ? ` · ${L.since} ${hm(new Date(a.since))} (${dur((Date.now() - new Date(a.since)) / 60000)})` : "");
+  } else {
+    const log = a.last_24h || [], lastEnd = a.ended_at || (log.length ? log[log.length - 1][1] : null);
+    st.innerHTML = `${L.raidStOff} · ${esc(a.region)}` +
+      (lastEnd && Date.now() - new Date(lastEnd) < 24 * 3600000 ? ` · ${L.raidEnded} ${hm(new Date(lastEnd))}` : "");
+  }
+  if (!show) return;
+  $("raid").classList.toggle("clear", !a.active);
+  if (a.active) {
+    $("raid-text").textContent = `${a.partial ? L.raidPart : L.raid} · ${a.region}`;
+    $("raid-sub").textContent = a.since ? `${L.since} ${hm(new Date(a.since))} · ${dur((Date.now() - new Date(a.since)) / 60000)}` : "";
+  } else {
+    $("raid-text").textContent = `${L.allClear} · ${a.region}`;
+    $("raid-sub").textContent = hm(new Date(a.ended_at));
+  }
+}
+
+function sparkline(hist) {
+  const v = hist.map(h => h.rate), min = Math.min(...v), max = Math.max(...v), W = 300, H = 40;
+  const pts = v.map((r, i) => `${(i / Math.max(1, v.length - 1) * W).toFixed(1)},${(H - 3 - (r - min) / ((max - min) || 1) * (H - 6)).toFixed(1)}`);
+  const last = pts[pts.length - 1].split(",");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <polyline points="${pts.join(" ")}" fill="none" stroke="#666" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="var(--accent)"/></svg>`;
+}
+
+function deltaHtml(d) {
+  if (d === null || d === undefined) return "";
+  const cls = d > 0.00005 ? "up" : d < -0.00005 ? "down" : "flat";
+  const arrow = cls === "up" ? "▲" : cls === "down" ? "▼" : "•";
+  return `<span class="rate-delta ${cls}">${arrow} ${Math.abs(d).toFixed(4)}</span>`;
+}
+
+function renderRates(list) {
+  if (!list) return;
+  $("rates").innerHTML = list.slice(0, 3).map(r => {
+    const next = r.next ? `<div class="rate-next">${L.from} ${fmt({ day: "2-digit", month: "2-digit" }, new Date(r.next.date + "T12:00:00Z"))}: ${r.next.rate.toFixed(4)} ${deltaHtml(r.next.delta)}</div>` : "";
+    return `<div class="rate">
+      <div class="lbl">${esc(r.cc)}/UAH · ${L.nbu}</div>
+      <div class="rate-main"><span class="rate-val">${r.today.rate.toFixed(r.today.rate >= 100 ? 2 : 4)}</span>${deltaHtml(r.delta)}</div>
+      ${next}${r.history.length > 2 ? sparkline(r.history) : ""}</div>`;
+  }).join("");
+}
+
+function renderAgenda(cal) {
+  if (!cal) return;
+  const evs = cal.events || [];
+  if (!evs.length) { $("agenda").innerHTML = `<div class="empty">${L.noevents}</div>`; return; }
+  const today = ymd(new Date()), tomorrow = plusDays(today, 1), now = new Date();
+  const groups = new Map();
+  for (const e of evs) {
+    let day = e.allDay ? e.start : ymd(new Date(e.start));
+    if (day < today) day = today;               // multi-day event that started earlier
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(e);
+  }
+  let html = "";
+  for (const [day, list] of groups) {
+    const label = day === today ? L.today : day === tomorrow ? L.tomorrow
+      : fmt({ weekday: "long", day: "numeric", month: "short" }, new Date(day + "T12:00:00Z"));
+    html += `<div class="day">${esc(label)}</div>`;
+    for (const e of list) {
+      let when, live = false;
+      if (e.allDay) {
+        const lastDay = plusDays(e.end, -1);
+        when = lastDay > day ? `${L.until} ${fmt({ day: "numeric", month: "short" }, new Date(lastDay + "T12:00:00Z"))}` : L.allday;
+      } else {
+        const s = new Date(e.start), en = new Date(e.end);
+        live = s <= now && now < en;
+        when = hm(s) + (en > s && ymd(en) === ymd(s) ? `–${hm(en)}` : "");
+      }
+      html += `<div class="ev${live ? " now" : ""}"><span class="dot" style="background:${esc(e.color)}"></span>
+        <span class="when">${esc(when)}</span>
+        <span class="what">${esc(e.title)}${e.location ? `<span class="loc">${esc(e.location.split("\n")[0])}</span>` : ""}</span></div>`;
+    }
+  }
+  $("agenda").innerHTML = html;
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/data", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (PAGE_VERSION !== null && d.page_version !== PAGE_VERSION) { location.reload(); return; }
+    PAGE_VERSION = d.page_version;
+    const lang = d.config.lang in T ? d.config.lang : "en";
+    L = T[lang]; LOCALE = lang === "uk" ? "uk-UA" : "en-GB"; TZ = d.config.timezone;
+    document.documentElement.lang = lang;
+    NIGHT = d.config.night;
+    document.documentElement.style.setProperty("--night-opacity", NIGHT ? NIGHT.brightness : .25);
+    renderWeather(d.weather.data);
+    renderRates(d.rates.data);
+    renderAgenda(d.calendar.data);
+    renderPower(d.station, d.schedule, d.station_history);
+    renderRaid(d.air_raid);
+    const errs = [d.weather.error, d.rates.error, d.calendar.error, d.station.error, d.schedule.error,
+                  d.air_raid.error, ...((d.calendar.data || {}).errors || [])].filter(Boolean);
+    $("status").className = errs.length ? "err" : "";
+    $("status").textContent = errs.length ? "⚠ " + errs.join(" | ").slice(0, 200) : `${L.updated} ${hm(new Date())}`;
+    tick();
+  } catch (e) {
+    $("status").className = "err";
+    $("status").textContent = `⚠ ${L.offline}`;
+  }
+}
+
+// OLED care: drift the whole layout a few pixels every minute
+function shift() {
+  const dx = Math.round(Math.random() * 16 - 8), dy = Math.round(Math.random() * 12 - 6);
+  $("root").style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+tick(); refresh();
+setInterval(tick, 1000);
+setInterval(refresh, 30 * 1000);
+setInterval(shift, 60 * 1000);
+setTimeout(() => location.reload(), 6 * 3600 * 1000);   // long-running WebViews leak memory
+</script>
+</body>
+</html>
