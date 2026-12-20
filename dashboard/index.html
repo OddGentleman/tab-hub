@@ -66,14 +66,15 @@
 
   /* power: station + grid + schedule + 24 h history */
   .pw-row { display: flex; align-items: center; gap: 1.8rem; }
-  .ring { width: 11rem; height: 11rem; flex: none; position: relative; }
+  .ring { width: 10rem; height: 10rem; flex: none; position: relative; }
   .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
   .ring span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 3.6rem; font-weight: 500; font-variant-numeric: tabular-nums; }
   .ring span small { font-size: .55em; color: var(--dim); margin-left: .2rem; font-weight: 400; }
   .pw-side { display: flex; flex-direction: column; gap: .5rem; font-size: 2.6rem; color: var(--dim);
-    font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; }
-  .pw-side .big { font-size: 3.4rem; color: var(--fg); }
+    font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .pw-side > span { overflow: hidden; text-overflow: ellipsis; }
+  .pw-side .big { font-size: 3.1rem; color: var(--fg); }
   .pw-none { display: flex; align-items: center; gap: 1.4rem; font-size: 3rem; color: var(--dim); min-width: 0; white-space: nowrap; }
   .pw-none > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .pw-none small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 2.2rem; color: var(--faint); margin-top: .3rem; }
@@ -178,6 +179,28 @@
   #status { position: absolute; right: 3vw; bottom: .6rem; font-size: 1.8rem; color: var(--faint); }
   #status.err { color: var(--up); }
 
+  /* OLED care, every other hour: mirror the layout so static labels, card edges and the
+     clock sit on different pixels (the minute drift in shift() moves everything a little more) */
+  body.flip #clock, body.flip .pw-side, body.flip .pw-next { text-align: right; }
+  body.flip .date-row, body.flip .pw-row, body.flip .pw-none, body.flip #rates, body.flip #wx-now { flex-direction: row-reverse; }
+  body.flip .chips { justify-content: flex-end; }
+  body.flip #raidlog { flex: 0 1 auto; }
+  body.flip .grid { margin-left: 0; margin-right: auto; }
+  body.flip #wx-now { text-align: right; }
+  body.flip #wx-now > div:last-child { margin-left: 0; margin-right: .6rem; }
+  body.flip .sched-row { grid-template-columns: 1fr 12rem; }
+  body.flip .sched-row .lbl { order: 2; text-align: right; }
+  body.flip .sched-axis { margin-left: 0; margin-right: 13.2rem; }
+  body.flip .ev { grid-template-columns: 1fr 15rem .7rem; }
+  body.flip .ev .what { order: 1; text-align: right; }
+  body.flip .ev .when { order: 2; text-align: right; }
+  body.flip .ev .dot { order: 3; }
+  body.flip .day, body.flip .empty { text-align: right; }
+  @media (orientation: landscape) {
+    body.flip #root { grid-template-columns: minmax(0, 54fr) minmax(0, 46fr); }
+    body.flip #root > .col:first-child { order: 2; }
+  }
+
   /* night mode: only the clock, dimmed, no card surfaces */
   body.night #root { opacity: var(--night-opacity, .25); }
   body.night .card, body.night .rate { background: transparent; }
@@ -254,6 +277,8 @@ const T = {
              "Крижаний дощ","Сніг","Снігова крупа","Злива","Сніговий заряд","Гроза","Гроза з градом"] },
 };
 let L = T.en, LOCALE = "en-GB", TZ = undefined, NIGHT = null, PAGE_VERSION = null;
+// ?flip=1 or ?flip=0 pins the mirrored or normal layout (for checking both); otherwise odd hours are mirrored
+const FLIP = new URLSearchParams(location.search).get("flip");
 
 // WMO weather code -> [description index, day icon, night icon]
 function wx(code, isDay) {
@@ -289,6 +314,8 @@ function tick() {
       (start > end ? (cur >= start || cur < end) : (cur >= start && cur < end));
     document.body.classList.toggle("night", night);
   }
+  const flip = FLIP !== null ? FLIP === "1" : Number(hm(now).slice(0, 2)) % 2 === 1;
+  if (flip !== document.body.classList.contains("flip")) document.body.classList.toggle("flip", flip);
 }
 
 function renderWeather(w) {
@@ -378,8 +405,8 @@ function renderPower(st, sch, hist) {
     if (s.charging && s.time_to_full_minutes > 0) side.push(`<span class="big">⚡ ${L.toFull} ${dur(s.time_to_full_minutes)}</span>`);
     else if (s.remaining_minutes > 0) side.push(`<span class="big">${L.left} ${dur(s.remaining_minutes)}</span>`);
     const w = [];
-    if (s.output_watts !== null && s.output_watts !== undefined) w.push(`${L.out} ${Math.round(s.output_watts)} W`);
-    if (s.input_watts > 0) w.push(`${L.inW} ${Math.round(s.input_watts)} W`);
+    if (s.output_watts !== null && s.output_watts !== undefined) w.push(`↓ ${Math.round(s.output_watts)} W`);
+    if (s.input_watts > 0) w.push(`↑ ${Math.round(s.input_watts)} W`);
     if (w.length) side.push(`<span>${w.join(" · ")}</span>`);
     html += `<span class="pw-side">${side.join("")}</span>`;
   } else {
@@ -542,7 +569,7 @@ async function refresh() {
 
 // OLED care: drift the whole layout a few pixels every minute
 function shift() {
-  const dx = Math.round(Math.random() * 16 - 8), dy = Math.round(Math.random() * 12 - 6);
+  const dx = Math.round(Math.random() * 24 - 12), dy = Math.round(Math.random() * 16 - 8);
   $("root").style.transform = `translate(${dx}px, ${dy}px)`;
 }
 

@@ -351,6 +351,8 @@ The Termux notification should say **"wake lock held"**. If it doesn't, pull dow
 
 A red **air-raid banner** appears across the top during an alert (see 8.7).
 
+**Burn-in care:** every other hour the layout mirrors itself (columns swap sides, text flips alignment), and every minute the whole screen drifts a few pixels, so static labels and card edges don't sit on the same pixels all day. Open `http://localhost:8080/?flip=1` or `?flip=0` to look at one layout.
+
 **How it works:** `dashboard/server.py` (Python standard library only) fetches weather from **Open-Meteo** (free, no key), rates from the **NBU's official API**, your calendars' **iCal (.ics) links**, the station from the **PPSMonitor app** running on the same tablet, the outage schedule from **Prykarpattiaoblenergo**, and air-raid alerts; the tablet's battery comes from its kernel files. It caches each source and keeps showing the last good data if the internet drops; errors appear as a small red line at the bottom right (a missing station shows in the power card instead). `index.html` draws the screen and refreshes every 30 seconds.
 
 ### 8.1 Edit the config (on the PC)
