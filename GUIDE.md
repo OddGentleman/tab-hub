@@ -258,6 +258,7 @@ Navidrome uses this folder automatically: the setup script in Part 7 finds the c
 
 ### 6.6 Folder 3: PC backup (optional but recommended)
 1. **PC:** Add Folder → Label `PC-Documents`, path `C:\Users\Oleksandr\Documents` → share with `home-tab` → *Advanced*: **Send Only**.
+   Back up only what matters (e.g. `Documents\Important`) if the card is small. If `Documents` is in **OneDrive**, make that folder *Always keep on this device* first (right-click it in Explorer): Syncthing can't read OneDrive's online-only files and reports "Access to the cloud file is denied".
    *Ignore Patterns* tab:
    ```
    (?d)desktop.ini
@@ -271,6 +272,8 @@ Navidrome uses this folder automatically: the setup script in Part 7 finds the c
 On each family phone: install Syncthing-Fork → pair it with `home-tab` (scan the tablet's QR code from *☰ → Show device ID*) → *Folders → +* → choose `DCIM/Camera` → **Send Only** → share with `home-tab`.
 On the tablet: accept → `/storage/XXXX-XXXX/Backups/<Name>-Photos` (card) → **Receive Only** → **Staggered** versioning.
 If those phones also run Tailscale, photos back up from anywhere, not only at home.
+**Second copy on the PC:** on the phone, share the same folder with the PC too, and accept it on the PC as **Receive Only** with versioning, e.g. `D:\Backups\<Name>-Photos`. The always-on tablet passes the photos on, so the PC doesn't have to be on when the phone syncs. For a permanent archive, also set the PC folder's advanced option **Ignore Delete**, so photos deleted on the phone stay on the PC.
+**Don't** use one shared Send & Receive "Backups" folder for everything: a deletion or a broken file on any device would spread to every copy.
 
 > **This is one copy in one place, on a memory card.** For irreplaceable files, also copy the card's `Backups` folder to an external drive every month or so (the 3-2-1 rule). SD cards can die all at once. Every few months, test a restore: open a file from the tablet's backup folder or its `.stversions` folder.
 
