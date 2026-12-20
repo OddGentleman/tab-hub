@@ -24,11 +24,11 @@ What the finished tablet does, all at the same time:
                     │          ├─ Navidrome         :4533                                      │
                     │          └─ SSH               :8022  ◄── Claude Code on the PC           │
                     └──────────────────────────────────────────────────────────────────────────┘
- Your PC: C:\Users\Oleksandr\tab-hub  ──Syncthing──►  tablet: /storage/emulated/0/Hub
+ Your PC: C:\Users\Oleksandr\source\repos\tab-hub  ──Syncthing──►  tablet: /storage/emulated/0/Hub
  BLUETTI ──Bluetooth──► PPSMonitor on the tablet (:8765/status) ──► dashboard: battery, grid, chart
 ```
 
-> The PC folder is a clone of the `tab-hub` Git repository: `git clone https://github.com/OddGentleman/tab-hub C:\Users\Oleksandr\tab-hub`. Its `.git` folder must not reach the tablet; 6.4 adds an ignore pattern for it.
+> The PC folder is a clone of the `tab-hub` Git repository: `git clone https://github.com/OddGentleman/tab-hub C:\Users\Oleksandr\source\repos\tab-hub`. Its `.git` folder must not reach the tablet; 6.4 adds an ignore pattern for it.
 
 **Time:** about 3–4 hours in total, spread over the parts below. Each part ends in a working state.
 
@@ -195,7 +195,7 @@ These settings keep the tablet running for months without overheating, swelling 
 
 | Folder | From (PC / phones) | To (tablet) | Tablet folder type | Versioning |
 |---|---|---|---|---|
-| **Hub**: dashboard code and setup script | `C:\Users\Oleksandr\tab-hub` | `/storage/emulated/0/Hub` (internal) | Receive Only | Off |
+| **Hub**: dashboard code and setup script | `C:\Users\Oleksandr\source\repos\tab-hub` | `/storage/emulated/0/Hub` (internal) | Receive Only | Off |
 | **Music** for Navidrome | your PC music folder | `/storage/XXXX-XXXX/Music` (card) | Receive Only | Off |
 | **Backup** of PC documents | e.g. `C:\Users\Oleksandr\Documents` | `/storage/XXXX-XXXX/Backups/PC-Documents` (card) | Receive Only | **Staggered, 365 days** |
 | **Backup** of phone photos | each phone's `DCIM/Camera` | `/storage/XXXX-XXXX/Backups/<Name>-Photos` (card) | Receive Only | **Staggered, 365 days** |
@@ -237,9 +237,9 @@ Syncthing-Fork can write anywhere on the card because it has **All files access*
 
 ### 6.4 Folder 1: Hub (dashboard code)
 1. **PC:** before sharing, create the dashboard config on the PC so you can edit it comfortably there:
-   copy `C:\Users\Oleksandr\tab-hub\dashboard\config.example.json` to `config.json` in the same folder. You'll fill it in during Part 8; defaults are fine for now.
+   copy `C:\Users\Oleksandr\source\repos\tab-hub\dashboard\config.example.json` to `config.json` in the same folder. You'll fill it in during Part 8; defaults are fine for now.
 2. PC web UI → **Add Folder**:
-   - *General*: Label `Hub`, Folder path `C:\Users\Oleksandr\tab-hub`
+   - *General*: Label `Hub`, Folder path `C:\Users\Oleksandr\source\repos\tab-hub`
    - *Sharing*: tick `home-tab`
    - *Advanced*: **Folder Type: Send Only**
    - *Ignore Patterns*: `.git` and `__pycache__` (one per line). The Git history stays on the PC; `config.json` files are **not** ignored here, because the tablet needs them.
@@ -351,7 +351,7 @@ A red **air-raid banner** appears across the top during an alert (see 8.7).
 **How it works:** `dashboard/server.py` (Python standard library only) fetches weather from **Open-Meteo** (free, no key), rates from the **NBU's official API**, your calendars' **iCal (.ics) links**, the station from the **PPSMonitor app** running on the same tablet, the outage schedule from **Prykarpattiaoblenergo**, and air-raid alerts. It caches each source and keeps showing the last good data if the internet drops; errors appear as a small red line at the bottom right. `index.html` draws the screen and refreshes every 30 seconds.
 
 ### 8.1 Edit the config (on the PC)
-Open `C:\Users\Oleksandr\tab-hub\dashboard\config.json` in VS Code. Every save syncs to the tablet, and the server reloads the config by itself.
+Open `C:\Users\Oleksandr\source\repos\tab-hub\dashboard\config.json` in VS Code. Every save syncs to the tablet, and the server reloads the config by itself.
 
 ```json
 {
@@ -400,7 +400,7 @@ Open `C:\Users\Oleksandr\tab-hub\dashboard\config.json` in VS Code. Every save s
 
 ### 8.3 Preview on the PC (optional)
 ```powershell
-cd C:\Users\Oleksandr\tab-hub\dashboard
+cd C:\Users\Oleksandr\source\repos\tab-hub\dashboard
 pip install tzdata
 python server.py
 ```
@@ -553,7 +553,7 @@ The bot gets rate, power and alert data from the dashboard server, so it needs n
 On the PC, open the tablet's Syncthing GUI (`https://home-tab:8384`; accept the certificate warning), or on the tablet use Syncthing-Fork → ☰ → *Web GUI*. Go to **Actions → Settings → General → API Key** and copy it.
 
 ### 10.3 Configure (on the PC)
-1. Copy `C:\Users\Oleksandr\tab-hub\bot\config.example.json` to `config.json` in the same folder.
+1. Copy `C:\Users\Oleksandr\source\repos\tab-hub\bot\config.example.json` to `config.json` in the same folder.
 2. Fill in:
    - `token`: from BotFather.
    - `syncthing.api_key`: from 10.2.
@@ -602,7 +602,7 @@ ssh home-tab hubctl status
 `HostName home-tab` works through Tailscale MagicDNS, at home and away. Without Tailscale on the PC, use the tablet's LAN IP instead.
 
 ### 11.2 Use it
-Open this folder in VS Code (or `cd C:\Users\Oleksandr\tab-hub` and run `claude`), then:
+Open this folder in VS Code (or `cd C:\Users\Oleksandr\source\repos\tab-hub` and run `claude`), then:
 
 | You type | What happens |
 |---|---|
@@ -706,7 +706,7 @@ foreach ($p in "com.samsung.android.game.gamehome","com.samsung.android.bixby.ag
 & $adb install -r "$env:LOCALAPPDATA\PPSMonitor\android\PPSMonitor.apk"
 
 # --- copy the Hub folder directly (an alternative to Syncthing for the first deployment) ---
-& $adb push C:\Users\Oleksandr\tab-hub /sdcard/Hub
+& $adb push C:\Users\Oleksandr\source\repos\tab-hub /sdcard/Hub
 
 # --- look at the tablet from the PC ---
 & $adb exec-out screencap -p > shot.png             # screenshot
