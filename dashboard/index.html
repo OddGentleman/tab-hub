@@ -214,6 +214,10 @@
 <div id="status"></div>
 
 <script>
+// Syncthing can deliver a half-edited page; if the script breaks, try again a minute later.
+window.addEventListener("error", () => setTimeout(() => location.reload(), 60 * 1000), { once: true });
+</script>
+<script>
 "use strict";
 const T = {
   en: { feels: "feels", wind: "wind", gusts: "gusts", hum: "humidity", ms: "m/s", hpa: "hPa", mm: "mm",
