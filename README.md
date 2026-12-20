@@ -10,6 +10,18 @@ Turns a retired Android Tab into a home wall panel and server: an always-on dash
 | `termux/` | `setup.sh` (services, boot) and `hubctl` (maintenance) |
 | `CLAUDE.md`, `.claude/` | Instructions and the `/hub-checkup` command for maintaining the tablet with Claude Code |
 
-Station data comes from the PPSMonitor Android app (a separate project) on the tablet, which shares its Bluetooth readings in the ESP32 `/status` format.
+## How the BLUETTI data gets here
+Station data comes from [PPSMonitor](https://github.com/OddGentleman/PPSMonitor), a separate project, running on the same tablet. There is no ESP32 in this setup.
+
+```
+BLUETTI ──Bluetooth──► PPSMonitor app on the tablet ──HTTP :8765──► dashboard/server.py ──► wall screen, bot
+```
+
+1. PPSMonitor holds the Bluetooth link to the BLUETTI (including the encrypted firmware) and keeps it alive in its background monitoring service.
+2. With **Share station data with other devices** turned on in its settings, it serves read-only `GET /status` and `GET /power-history` on port 8765, in the same JSON format as the PPS Monitor ESP32 (see [Share readings on the network](https://github.com/OddGentleman/PPSMonitor/blob/main/docs/android.md#share-readings-on-the-network)).
+3. `dashboard/server.py` polls `power.status_url` (`http://127.0.0.1:8765/status` in `config.example.json`) and uses `battery`, `grid_present`, `remaining_minutes`, `time_to_full_minutes`, `input_watts`, `output_watts`, `charging`, `stale` and a few more. It keeps its own 24-hour chart, and the bot reads the station from the dashboard server.
+4. `hubctl health` checks that `:8765/status` answers; if it does not, sharing or background monitoring is off in PPSMonitor.
+
+Because the format is the ESP32's, `status_url` can point at a PPS Monitor ESP32 instead, and other phones with PPSMonitor can use the tablet (`<tablet address>:8765`) as their ESP32 address.
 
 Copy `dashboard/config.example.json` and `bot/config.example.json` to `config.json` and fill them in; those files hold secrets and are ignored by Git.
