@@ -53,7 +53,8 @@
   #raidlog.on { background: rgba(242, 139, 130, .16); color: #f6aea9; }
   #raidlog.on b { color: #fff; }
   #raidlog.off b { color: var(--fg); }
-  #tablet { flex: none; }
+  .clock-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 2rem; }
+  #tablet { flex: none; margin-top: 1.6rem; }
   #tablet.low { background: rgba(242, 139, 130, .16); color: #f6aea9; }
   #tablet.hot { background: rgba(253, 214, 99, .14); color: var(--warn); }
   .mini-batt { position: relative; width: 4rem; height: 2.1rem; border: .3rem solid currentColor; border-radius: .6rem;
@@ -130,7 +131,7 @@
   body.raid #raid { display: flex; }
   body.raid #root { top: 11rem; }
   body.raid #time { font-size: 12rem; }
-  body.raid .spark, body.raid .rate-next, body.raid .chips #tablet { display: none; }
+  body.raid .spark, body.raid .rate-next, body.raid #tablet { display: none; }
   body.raid .chart { height: 5rem; }
 
   /* weather */
@@ -193,9 +194,9 @@
 <div id="root">
   <div class="col">
     <section class="card" id="clock">
-      <div id="time">--:--</div>
+      <div class="clock-top"><div id="time">--:--</div><div id="tablet" class="chip hide-night"></div></div>
       <div id="date"></div>
-      <div class="chips hide-night"><div id="raidlog" class="chip"></div><div id="tablet" class="chip"></div></div>
+      <div class="chips hide-night"><div id="raidlog" class="chip"></div></div>
     </section>
     <section class="card hide-night" id="power"></section>
     <div id="rates" class="hide-night"></div>
@@ -411,10 +412,10 @@ function renderPower(st, sch, hist) {
 
 function renderTablet(t) {
   const el = $("tablet");
-  if (!t || t.pct === null || t.pct === undefined) { el.innerHTML = ""; el.className = "chip"; return; }
+  if (!t || t.pct === null || t.pct === undefined) { el.innerHTML = ""; el.className = "chip hide-night"; return; }
   const charging = t.status === "charging" || t.status === "full" || t.plugged;
   const hot = t.temp !== null && t.temp !== undefined && t.temp >= 40;
-  el.className = "chip" + (hot ? " hot" : t.pct <= 20 && !charging ? " low" : "");
+  el.className = "chip hide-night" + (hot ? " hot" : t.pct <= 20 && !charging ? " low" : "");
   el.innerHTML = `<span class="mini-batt"><i style="width:calc(${Math.max(4, t.pct)}% - .5rem)"></i></span>` +
     `${L.tablet} <b>${t.pct}%</b>${charging ? " ⚡" : ""}${hot ? ` · ${Math.round(t.temp)}°C` : ""}`;
 }
