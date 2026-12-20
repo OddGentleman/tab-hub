@@ -6,3 +6,8 @@ __pycache__/
 # local Claude Code settings and test leftovers
 .claude/settings.local.json
 *.pyc
+
+# Syncthing (this folder is shared to the tablet as "Hub")
+.stfolder/
+.stignore
+.stversions/
