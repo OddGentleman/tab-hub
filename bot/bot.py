@@ -3,8 +3,8 @@
 Home hub - Telegram bot (runs in Termux on the Galaxy Tab S5e).
 
 Commands:  /status  /rate  /power  /alert  /help
-Alerts:    tablet too hot, storage almost full, Navidrome / dashboard down, Syncthing folder error,
-           backup stale (its source device not seen for N hours), grid lost / restored,
+Alerts:    tablet too hot, storage or microSD card almost full, card missing, Navidrome / dashboard down,
+           Syncthing folder error, backup stale (its source device not seen for N hours), grid lost / restored,
            air-raid alert / all clear, power-station battery levels.
 
 Standard library only. Reads rate / power / air-raid data from the dashboard server
@@ -39,10 +39,11 @@ DEFAULTS = {
     "dashboard_url": "http://127.0.0.1:8080/api/data",
     "navidrome_url": "http://127.0.0.1:4533",
     "storage_path": "/storage/emulated/0",
+    "card_path": "auto",
     "syncthing": {"url": "https://127.0.0.1:8384", "api_key": "", "stale_hours": 48,
                   "stale_hours_per_folder": {}, "ignore_folders": []},
     "checks": {"interval_minutes": 5, "fast_interval_seconds": 30, "temp_alert_c": 42,
-               "temp_clear_c": 38, "disk_alert_percent": 90, "service_fail_checks": 2},
+               "temp_clear_c": 38, "disk_alert_percent": 90, "disk_alert_free_gb": 1, "service_fail_checks": 2},
     "notify": {"temperature": True, "disk": True, "services": True, "backup": True,
                "grid": True, "air_raid": True, "station_battery_levels": [20]},
 }
@@ -52,7 +53,7 @@ T = {
         "help": ("<b>Домашній хаб</b>\n/status — стан планшета, сервісів і резервних копій\n"
                  "/rate — курс НБУ\n/power — станція, світло і графік\n/alert — повітряна тривога\n/help — ця довідка"),
         "denied": "Немає доступу. Ваш chat id: <code>{id}</code> — додайте його в allowed_chat_ids.",
-        "up": "працює", "uptime": "увімкнено", "batt": "Батарея", "storage": "Пам'ять",
+        "up": "працює", "uptime": "увімкнено", "batt": "Батарея", "storage": "Внутрішня пам'ять", "card": "Карта пам'яті",
         "used": "зайнято", "free": "вільно", "unknown": "невідомо", "online": "на зв'язку",
         "ago": "тому", "never": "ніколи", "stale": "застаріла", "sync": "Syncthing",
         "no_key": "немає api_key у конфігурації", "error": "помилка", "need": "очікує файлів",
@@ -66,7 +67,11 @@ T = {
         "raid_part": "🚨 <b>Тривога в частині області</b>", "raid_off": "✅ Відбій тривоги",
         "raid_none": "Тривоги немає", "since": "з",
         "a_hot": "🌡 Планшет перегрівається: {t:.1f} °C", "a_cool": "🌡 Температура в нормі: {t:.1f} °C",
-        "a_disk": "💾 Пам'ять майже заповнена: {p}% зайнято", "a_disk_ok": "💾 Пам'ять: {p}% зайнято, в нормі",
+        "a_disk": "💾 {n} майже заповнена: {p}% зайнято, {g:.1f} ГБ вільно",
+        "a_disk_ok": "💾 {n}: {p}% зайнято, {g:.1f} ГБ вільно, в нормі",
+        "no_card": "не знайдено",
+        "a_card_gone": "💾 Карту пам'яті не знайдено: резервні копії й музика на ній недоступні",
+        "a_card_back": "💾 Карта пам'яті знову на місці",
         "a_down": "❌ {svc} не відповідає", "a_back": "✅ {svc} знову працює",
         "a_stale": "🗄 Резервна копія «{f}» застаріла: {who} не з'являвся {ago}",
         "a_fresh": "🗄 Резервна копія «{f}» знову оновлюється",
@@ -77,7 +82,7 @@ T = {
         "help": ("<b>Home hub</b>\n/status — tablet, services and backups\n/rate — NBU rate\n"
                  "/power — station, grid and outage schedule\n/alert — air-raid alert\n/help — this help"),
         "denied": "Not authorised. Your chat id: <code>{id}</code> — add it to allowed_chat_ids.",
-        "up": "up", "uptime": "up", "batt": "Battery", "storage": "Storage",
+        "up": "up", "uptime": "up", "batt": "Battery", "storage": "Internal storage", "card": "microSD card",
         "used": "used", "free": "free", "unknown": "unknown", "online": "online",
         "ago": "ago", "never": "never", "stale": "stale", "sync": "Syncthing",
         "no_key": "no api_key in config", "error": "error", "need": "files pending",
@@ -91,7 +96,11 @@ T = {
         "raid_part": "🚨 <b>Alert in part of the region</b>", "raid_off": "✅ All clear",
         "raid_none": "No alert", "since": "since",
         "a_hot": "🌡 Tablet is overheating: {t:.1f} °C", "a_cool": "🌡 Temperature back to normal: {t:.1f} °C",
-        "a_disk": "💾 Storage almost full: {p}% used", "a_disk_ok": "💾 Storage OK: {p}% used",
+        "a_disk": "💾 {n} almost full: {p}% used, {g:.1f} GB free",
+        "a_disk_ok": "💾 {n} OK: {p}% used, {g:.1f} GB free",
+        "no_card": "not found",
+        "a_card_gone": "💾 microSD card not found: backups and music on it are unavailable",
+        "a_card_back": "💾 microSD card is back",
         "a_down": "❌ {svc} is not responding", "a_back": "✅ {svc} is back",
         "a_stale": "🗄 Backup “{f}” is stale: {who} not seen for {ago}",
         "a_fresh": "🗄 Backup “{f}” is updating again",
@@ -201,12 +210,35 @@ def phone_battery():
         return None
 
 
-def disk(cfg):
+def usage(path):
     try:
-        u = shutil.disk_usage(cfg["storage_path"])
+        u = shutil.disk_usage(path)
         return {"pct": round(u.used * 100 / u.total), "free_gb": u.free / 1e9}
+    except (OSError, ZeroDivisionError):
+        return None
+
+
+CARD_NAME = re.compile(r"[0-9A-F]{4}-[0-9A-F]{4}")
+
+
+def find_card():
+    """The microSD card's root, e.g. /storage/1A2B-3C4D, or None when no card is mounted."""
+    try:
+        names = sorted(n for n in os.listdir("/storage") if CARD_NAME.fullmatch(n))
     except OSError:
         return None
+    return "/storage/" + names[0] if names else None
+
+
+def disks(cfg):
+    """[(key, usage or None)]: internal storage, then the microSD card unless card_path is ""
+    ("auto" finds the card; usage None means it is missing)."""
+    out = [("storage", usage(cfg["storage_path"]))]
+    want = cfg.get("card_path") or ""
+    if want:
+        path = find_card() if want == "auto" else want
+        out.append(("card", usage(path) if path else None))
+    return out
 
 
 def uptime_s():
@@ -304,9 +336,11 @@ def cmd_status(cfg, L):
         lines.append(f"🌡 {L['batt']}: {b['temp']:.1f} °C{extra}")
     else:
         lines.append(f"🌡 {L['batt']}: {L['unknown']}")
-    d = disk(cfg)
-    if d:
-        lines.append(f"💾 {L['storage']}: {d['pct']}% {L['used']} · {d['free_gb']:.1f} GB {L['free']}")
+    for key, d in disks(cfg):
+        if d:
+            lines.append(f"💾 {L[key]}: {d['pct']}% {L['used']} · {d['free_gb']:.1f} GB {L['free']}")
+        elif key == "card":
+            lines.append(f"💾 {L['card']}: {L['no_card']}")
     svc = services(cfg)
     lines.append("  ".join(f"{'✅' if ok else '❌'} {name}" for name, ok in svc.items()))
     try:
@@ -445,10 +479,18 @@ class Checker:
                 self.flag("hot", t >= ch["temp_alert_c"] if not hot else t > ch["temp_clear_c"],
                           L["a_hot"].format(t=t), L["a_cool"].format(t=t))
         if n["disk"]:
-            d = disk(cfg)
-            if d:
-                self.flag("disk", d["pct"] >= ch["disk_alert_percent"],
-                          L["a_disk"].format(p=d["pct"]), L["a_disk_ok"].format(p=d["pct"]))
+            for key, d in disks(cfg):
+                if key == "card":
+                    # Only once a card has been seen, so a hub without one stays quiet.
+                    if d:
+                        self.state["card_seen"] = True
+                    if self.state.get("card_seen"):
+                        self.flag("card_gone", d is None, L["a_card_gone"], L["a_card_back"])
+                if d:
+                    full = d["pct"] >= ch["disk_alert_percent"] or d["free_gb"] < ch["disk_alert_free_gb"]
+                    msg = dict(n=L[key], p=d["pct"], g=d["free_gb"])
+                    self.flag("disk" if key == "storage" else "disk:" + key, full,
+                              L["a_disk"].format(**msg), L["a_disk_ok"].format(**msg))
         if n["services"]:
             for name, ok in services(cfg).items():
                 fails = 0 if ok else self.state["fails"].get(name, 0) + 1

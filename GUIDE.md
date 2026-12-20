@@ -17,7 +17,7 @@ What the finished tablet does, all at the same time:
 ```
                     ┌────────── Galaxy Tab S5e (on the wall or a stand, always charging) ──────┐
  your laptop/phone  │ Tailscale ── exit node + route to 192.168.1.0/24                         │
- anywhere ──────────┤ Syncthing ── receives: Hub (dashboard code), Music, Backups              │
+ anywhere ──────────┤ Syncthing ── receives: Hub (internal); Music, Backups (microSD card)     │
  (Tailscale)        │ PPSMonitor ── Bluetooth to the BLUETTI, shares /status on :8765          │
                     │ Termux ──┬─ dashboard server  :8080 (localhost only) ─► Fully Kiosk       │
                     │          ├─ Telegram bot  ──► reads the dashboard's /api/data            │
@@ -32,7 +32,7 @@ What the finished tablet does, all at the same time:
 
 **Time:** about 3–4 hours in total, spread over the parts below. Each part ends in a working state.
 
-**You need:** the Tab S5e, its charger (15 W Samsung adapter or any USB-PD charger) and a USB-C cable (a right-angle one is neater), a tablet stand or wall mount, your Windows PC, and your router's admin login. Optional: a microSD card for music, a USB-C hub with Ethernet and power pass-through.
+**You need:** the Tab S5e, its charger (15 W Samsung adapter or any USB-PD charger) and a USB-C cable (a right-angle one is neater), a tablet stand or wall mount, your Windows PC, and your router's admin login. A **high-endurance microSD card** (64 GB or more) for music and backups: needed if the tablet's internal storage is nearly full (see 6.0). Optional: a USB-C hub with Ethernet and power pass-through.
 
 **Where to put it:** in landscape, visible from the room, **within about 10 m of the BLUETTI** with few walls between them (Bluetooth), out of direct sun and away from radiators.
 
@@ -191,22 +191,33 @@ These settings keep the tablet running for months without overheating, swelling 
 
 ## Part 6: Syncthing
 
-**Why:** Syncthing copies folders directly between your devices, with no cloud. The tablet receives four kinds of folder:
+**Why:** Syncthing copies folders directly between your devices, with no cloud. The tablet receives four kinds of folder. The small Hub folder stays in internal storage; the big ones go on the microSD card (`XXXX-XXXX` stands for the card's id, see 6.0):
 
 | Folder | From (PC / phones) | To (tablet) | Tablet folder type | Versioning |
 |---|---|---|---|---|
-| **Hub**: dashboard code and setup script | `C:\Users\Oleksandr\tab-hub` | `/storage/emulated/0/Hub` | Receive Only | Off |
-| **Music** for Navidrome | your PC music folder | `/storage/emulated/0/Music` | Receive Only | Off |
-| **Backup** of PC documents | e.g. `C:\Users\Oleksandr\Documents` | `/storage/emulated/0/Backups/PC-Documents` | Receive Only | **Staggered, 365 days** |
-| **Backup** of phone photos | each phone's `DCIM/Camera` | `/storage/emulated/0/Backups/<Name>-Photos` | Receive Only | **Staggered, 365 days** |
+| **Hub**: dashboard code and setup script | `C:\Users\Oleksandr\tab-hub` | `/storage/emulated/0/Hub` (internal) | Receive Only | Off |
+| **Music** for Navidrome | your PC music folder | `/storage/XXXX-XXXX/Music` (card) | Receive Only | Off |
+| **Backup** of PC documents | e.g. `C:\Users\Oleksandr\Documents` | `/storage/XXXX-XXXX/Backups/PC-Documents` (card) | Receive Only | **Staggered, 365 days** |
+| **Backup** of phone photos | each phone's `DCIM/Camera` | `/storage/XXXX-XXXX/Backups/<Name>-Photos` (card) | Receive Only | **Staggered, 365 days** |
 
-**Receive Only + versioning = a real backup:** changes flow only *to* the tablet, and deleted or overwritten files are kept in a `.stversions` folder.
+**Receive Only + versioning = a real backup:** changes flow only *to* the tablet, and deleted or overwritten files are kept in a `.stversions` folder (inside each folder, so on the card too).
+
+### 6.0 Storage plan: the microSD card
+Internal storage holds Android, the apps, Termux, Navidrome's database and the Hub folder. Keep **at least 3 GB free** there; the bot warns below 1 GB. Everything big goes on the card.
+
+1. **Choose a high-endurance card**, e.g. Samsung PRO Endurance or SanDisk High/Max Endurance. Syncthing and a year of file versions write to it all the time, and ordinary cards wear out and fail without warning.
+2. **Put it in and format it as portable storage:** open the tray with the SIM tool, insert the card, then *Settings → Battery and device care → Storage → ⋮ → Advanced → SD card → Format*. Samsung formats cards of 64 GB and up as exFAT, which is what you want.
+3. **Find the card's id**, the `XXXX-XXXX` in its path (e.g. `1A2B-3C4D`): Syncthing-Fork's folder browser shows it as the SD card, `adb shell ls /storage` shows it from the PC (see the Bonus section), and after Part 7 `ls /storage` in Termux does too.
+4. **Plan the space.** A 64 GB card has about 58 GB usable. Add up your `Documents` folder and each phone's camera folder, add about a third for old versions, and keep 3–5 GB free. Music gets what is left: roughly 150 FLAC albums or 500 MP3 albums need 50 GB. If it doesn't fit, give versioning a shorter *Maximum Age* (e.g. 90 days) or leave the music out.
+5. **Never put these folders under `/storage/XXXX-XXXX/Android/data/...`**, even if an app suggests it: Android deletes that folder when the app is uninstalled, backups included. Use paths at the card's root, as in the table.
+
+Syncthing-Fork can write anywhere on the card because it has **All files access** (6.1). Termux only reads the card (Navidrome needs nothing more).
 
 ### 6.1 Install on the tablet
 1. In Chrome on the tablet, open **https://f-droid.org** → *Download F-Droid* → open the downloaded file. When Android asks, allow *Install unknown apps* for Chrome → *Install*.
 2. Open **F-Droid** and wait for "Updating repositories". Search **Syncthing-Fork** → *Install* (allow F-Droid to install apps).
    - The official Syncthing Android app was discontinued in 2024. Syncthing-Fork is the maintained community version, and the F-Droid build is the recommended source.
-3. Open Syncthing-Fork. Grant **All files access**, **Notifications** and **Ignore battery optimisation**.
+3. Open Syncthing-Fork. Grant **All files access** (this also lets it write to the microSD card), **Notifications** and **Ignore battery optimisation**.
 4. Menu (☰) → **Settings**:
    - *Behaviour / Run conditions*: run **always**, not only on charging or Wi-Fi.
    - **Start on boot: on.**
@@ -240,8 +251,10 @@ These settings keep the tablet running for months without overheating, swelling 
 4. A minute later `/storage/emulated/0/Hub/dashboard/server.py` exists on the tablet. From now on, **every change you save on the PC reaches the tablet automatically.** The dashboard reloads itself when `index.html` or `config.json` changes.
 
 ### 6.5 Folder 2: Music
-Same steps. PC folder: your music library (e.g. `D:\Music`), **Send Only**. Tablet path: `/storage/emulated/0/Music`, **Receive Only**, no versioning.
-Space check: a 64 GB tablet holds roughly 150 FLAC albums or about 500 MP3 albums alongside everything else; a 128 GB one about twice that. For more, put a microSD card in and use a folder on it as the Music path (Syncthing-Fork offers the card when you choose the path); then set `MusicFolder` in `~/.config/navidrome/navidrome.toml` to that path, e.g. `/storage/XXXX-XXXX/Music` (`ls /storage` in Termux shows the card's id).
+Same steps. PC folder: your music library (e.g. `D:\Music`), **Send Only**. Tablet path: **`/storage/XXXX-XXXX/Music`** on the card, **Receive Only**, no versioning.
+Navidrome uses this folder automatically: the setup script in Part 7 finds the card and sets `MusicFolder` to `/storage/XXXX-XXXX/Music`. Without a card it falls back to `/storage/emulated/0/Music`.
+
+**On every card folder** (Music and the backups below), set *Advanced* → **Minimum Free Disk Space** to `3` GB (`%` → `GB`). Syncthing then pauses that folder instead of filling the card, and the bot reports the full card.
 
 ### 6.6 Folder 3: PC backup (optional but recommended)
 1. **PC:** Add Folder → Label `PC-Documents`, path `C:\Users\Oleksandr\Documents` → share with `home-tab` → *Advanced*: **Send Only**.
@@ -252,14 +265,14 @@ Space check: a 64 GB tablet holds roughly 150 FLAC albums or about 500 MP3 album
    node_modules
    *.tmp
    ```
-2. **Tablet:** accept → path `/storage/emulated/0/Backups/PC-Documents` → **Receive Only** → *File Versioning*: **Staggered**, Maximum Age **365** days.
+2. **Tablet:** accept → path `/storage/XXXX-XXXX/Backups/PC-Documents` (card) → **Receive Only** → *File Versioning*: **Staggered**, Maximum Age **365** days.
 
 ### 6.7 Folder 4: family phone photos (optional)
 On each family phone: install Syncthing-Fork → pair it with `home-tab` (scan the tablet's QR code from *☰ → Show device ID*) → *Folders → +* → choose `DCIM/Camera` → **Send Only** → share with `home-tab`.
-On the tablet: accept → `/storage/emulated/0/Backups/<Name>-Photos` → **Receive Only** → **Staggered** versioning.
+On the tablet: accept → `/storage/XXXX-XXXX/Backups/<Name>-Photos` (card) → **Receive Only** → **Staggered** versioning.
 If those phones also run Tailscale, photos back up from anywhere, not only at home.
 
-> **This is one copy in one place.** For irreplaceable files, also copy `Backups` to an external drive every month or so (the 3-2-1 rule). Every few months, test a restore: open a file from the tablet's backup folder or its `.stversions` folder.
+> **This is one copy in one place, on a memory card.** For irreplaceable files, also copy the card's `Backups` folder to an external drive every month or so (the 3-2-1 rule). SD cards can die all at once. Every few months, test a restore: open a file from the tablet's backup folder or its `.stversions` folder.
 
 ✅ **Done when:** the Hub folder shows "Up to Date" on both sides and `/storage/emulated/0/Hub/termux/setup.sh` exists on the tablet.
 
@@ -287,6 +300,7 @@ If those phones also run Tailscale, photos back up from anywhere, not only at ho
    bash ~/storage/shared/Hub/termux/setup.sh
    ```
    It installs `python`, `navidrome` (with `ffmpeg`), `termux-services`, `openssh` and `termux-api`, writes the service and boot scripts, and installs the `hubctl` maintenance command. This takes 3–10 minutes. Answer `Y` if anything asks.
+   It prints **Navidrome music folder:** with the path it chose: `/storage/XXXX-XXXX/Music` when the card is in. To pick another folder, run it as `HUB_MUSIC=/path/to/Music bash ~/storage/shared/Hub/termux/setup.sh` the first time. Later runs keep the folder already in `~/.config/navidrome/navidrome.toml`.
 3. When it says **NEXT**: type `exit`, swipe Termux away from Recent apps, open Termux again.
 4. Run the script **a second time**:
    ```bash
@@ -309,7 +323,7 @@ The Termux notification should say **"wake lock held"**. If it doesn't, pull dow
 
 | Command | What it does |
 |---|---|
-| `hubctl health` | full check: services, endpoints, battery, storage, pending updates, recent errors |
+| `hubctl health` | full check: services, endpoints, battery, internal storage and the card, the music folder, pending updates, recent errors |
 | `hubctl status` / `hubctl logs dashboard 100` / `hubctl restart all` | short versions of the commands below |
 | `sv restart dashboard` | restart a service (`navidrome`, `hub-bot`, `sshd` likewise) |
 | `sv down navidrome` / `sv up navidrome` | stop or start until the next boot |
@@ -471,7 +485,7 @@ Add these two blocks to `dashboard/config.json` (they are in `config.example.jso
 2. The first visitor creates the **admin** account. Choose a username and a strong password.
 
 ### 9.2 Add music
-- Put music in the PC folder you synced in 6.5. Syncthing copies it to `/storage/emulated/0/Music`, and Navidrome picks it up within 30 minutes.
+- Put music in the PC folder you synced in 6.5. Syncthing copies it to `/storage/XXXX-XXXX/Music` on the card, and Navidrome picks it up within 30 minutes.
 - To scan now: web UI → activity icon (top right) → **Quick scan** (or *Full scan* after big changes).
 - **Tags decide how it looks.** Navidrome groups by tags, not folders. Fix messy tags and cover art on the PC with **MusicBrainz Picard** (free) before syncing, and put a `cover.jpg` in each album folder.
 - Supported formats: MP3, FLAC, M4A/AAC, OGG, Opus, WAV and more.
@@ -510,7 +524,7 @@ Web UI → avatar → **Players**. Each app that has connected appears here. Set
 
 | Command | Reply |
 |---|---|
-| `/status` | Tablet uptime, battery temperature and charge, storage, Dashboard and Navidrome up or down, and every Syncthing folder with when its source device was last seen |
+| `/status` | Tablet uptime, battery temperature and charge, internal storage and the microSD card, Dashboard and Navidrome up or down, and every Syncthing folder with when its source device was last seen |
 | `/rate` | NBU USD/UAH, the change, and tomorrow's rate once published |
 | `/power` | Station charge and runtime, grid on or off, next outage or restoration, and today's and tomorrow's schedule |
 | `/alert` | Air-raid alert state for your oblast |
@@ -520,7 +534,8 @@ Web UI → avatar → **Players**. Each app that has connected appears here. Set
 | Alert | When | Clears with a message when |
 |---|---|---|
 | 🌡 Tablet overheating | battery temperature ≥ 42 °C | it drops below 38 °C |
-| 💾 Storage almost full | ≥ 90% used | it drops back |
+| 💾 Storage or microSD card almost full | ≥ 90% used or less than 1 GB free, for each of the two | it drops back |
+| 💾 microSD card not found | the card was seen before and is now missing (unmounted, loose or dead) | it is back |
 | ❌ Service down | Dashboard or Navidrome fails 2 checks in a row (5 min apart) | it responds again |
 | 🗄 Backup stale | a Syncthing folder's source device hasn't connected for 48 h (configurable per folder) | it syncs again |
 | ⚠️ Syncthing folder error | a folder is in an error state | the error clears |
@@ -545,6 +560,7 @@ On the PC, open the tablet's Syncthing GUI (`https://home-tab:8384`; accept the 
    - `allowed_chat_ids`: leave `[]` for now.
    - `syncthing.stale_hours_per_folder`: the default `stale_hours` is 48. Give folders whose source isn't on every day a longer limit, using the folder **ID** shown in Syncthing (e.g. `"hub": 720` = 30 days).
    - `notify.station_battery_levels`: e.g. `[30, 15]`; `[]` turns these alerts off.
+   - `card_path`: `"auto"` finds the microSD card by itself; `""` if the tablet has no card. `checks.disk_alert_percent` and `checks.disk_alert_free_gb` set when storage counts as almost full.
 3. Save. Syncthing delivers it to the tablet.
 
 ### 10.4 Start it (in Termux on the tablet, or over SSH)
@@ -627,6 +643,7 @@ Everything Claude Code runs on the tablet goes through `ssh home-tab …`, so yo
 | Automatically | The Telegram bot tells you about heat, full storage, stale backups and services that are down |
 | Weekly (2 min) | Glance at the dashboard's bottom-right status, or run `/hub-checkup` in Claude Code |
 | Monthly | **Update Termux packages.** They don't update by themselves. Run `/hub-checkup update` in Claude Code, or `ssh home-tab hubctl update` |
+| Monthly | Check free space on the card (`/status` in the bot) and copy the card's `Backups` folder to an external drive. |
 | Monthly | Install Android and Play Store updates. Feel the tablet: warm is fine, hot isn't. **Look for a bulging back or a lifting screen**: that means the battery is swelling, and the tablet must be retired. |
 | Every few months | Test a restore from the backups (Part 12, step 3) |
 
@@ -639,7 +656,9 @@ The Tab S5e no longer receives Samsung security updates. Keep it behind Tailscal
 | Red error mentioning weather, NBU or a calendar | Internet or that service is down. The last good data stays on screen, so usually just wait. For a calendar error, open its URL in a browser to check it still works. |
 | Nothing starts after a reboot | Was Termux:Boot opened once? Is the screen lock "None"? (Apps can't start before the first unlock if a PIN is set.) Is *Launch on boot* enabled in Fully? PPSMonitor restarts its background monitoring by itself after a reboot. |
 | Power chart empty or with gaps | It fills from the moment the dashboard server runs. Gaps mean no station data then (PPSMonitor stopped or out of Bluetooth range). |
-| Navidrome shows no music | In Termux, run `ls /storage/emulated/0/Music`. If it fails, run `termux-setup-storage` again. Then run a full scan in the web UI. |
+| Navidrome shows no music | `hubctl health` shows the music folder under *storage*. If it says NOT READABLE, check the card is in (`ls /storage`) or run `termux-setup-storage` again. Then run a full scan in the web UI. |
+| Bot says the microSD card is not found, or Syncthing folders on the card show errors | The card came loose or failed. Power the tablet off, reseat the card, start it again. If Android says the card is damaged, replace it; the PC and phones still hold the originals and Syncthing copies them again. |
+| Syncthing pauses a folder with "insufficient space" | The card is nearly full. Delete old versions in that folder's `.stversions`, shorten *Maximum Age*, or move music off the card. |
 | Syncthing says "Local additions" or "locally changed" on a Receive Only folder | Something was changed on the tablet side. Click **Revert Local Changes**. |
 | Tablet gets hot | Lower brightness, take the case off, move it out of the sun, and check `top` in Termux for a runaway process. A Navidrome full scan of a large library is temporarily heavy. |
 | Events missing or late | Google's iCal feeds refresh with a delay. Check `days_ahead` / `max_events` in the config. |

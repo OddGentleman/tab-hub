@@ -6,11 +6,16 @@
 #   2nd run : enables and starts the services
 #
 # Usage:  bash ~/storage/shared/Hub/termux/setup.sh
+#         HUB_MUSIC=/storage/XXXX-XXXX/Music bash ...   (choose the music folder yourself)
 set -euo pipefail
 
 HUB="$HOME/storage/shared/Hub"
-MUSIC="/storage/emulated/0/Music"
 SV="$PREFIX/var/service"
+TOML="$HOME/.config/navidrome/navidrome.toml"
+# Music goes on the microSD card (e.g. /storage/1A2B-3C4D) when one is in, otherwise in internal storage.
+CARD=$(ls -d /storage/[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-[0-9A-F][0-9A-F][0-9A-F][0-9A-F] 2>/dev/null | head -n 1 || true)
+MUSIC="${HUB_MUSIC:-${CARD:+$CARD/Music}}"
+MUSIC="${MUSIC:-/storage/emulated/0/Music}"
 
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
@@ -51,9 +56,9 @@ ln -sf "$PREFIX/share/termux-services/svlogger" "$SV/dashboard/log/run"
 
 # ---------------------------------------------------------------- navidrome
 say "Writing Navidrome config and service"
-mkdir -p "$HOME/.config/navidrome" "$HOME/.local/share/navidrome" "$MUSIC"
-if [ ! -f "$HOME/.config/navidrome/navidrome.toml" ]; then
-  cat > "$HOME/.config/navidrome/navidrome.toml" <<EOF
+mkdir -p "$HOME/.config/navidrome" "$HOME/.local/share/navidrome"
+if [ ! -f "$TOML" ]; then
+  cat > "$TOML" <<EOF
 # Navidrome settings - https://www.navidrome.org/docs/usage/configuration-options/
 MusicFolder = "$MUSIC"
 DataFolder  = "$HOME/.local/share/navidrome"
@@ -67,12 +72,21 @@ EnableInsightsCollector = false
 # keep the default session long so TV/car clients don't log out
 SessionTimeout = "168h"
 EOF
+else
+  # An existing config is kept, music folder included.
+  cur=$(sed -n 's/^MusicFolder *= *"\(.*\)".*/\1/p' "$TOML" | head -n 1)
+  if [ -n "$cur" ]; then MUSIC="$cur"; fi
+fi
+say "Navidrome music folder: $MUSIC"
+# Termux may not write to the card; Syncthing creates the folder there when the Music folder first syncs.
+if [ ! -d "$MUSIC" ] && ! mkdir -p "$MUSIC" 2>/dev/null; then
+  echo "    Not there yet: share the Music folder to $MUSIC in Syncthing (GUIDE.md 6.5); Navidrome starts scanning once it exists."
 fi
 mkdir -p "$SV/navidrome/log"
 cat > "$SV/navidrome/run" <<EOF
 #!$PREFIX/bin/sh
 exec 2>&1
-exec navidrome --configfile "$HOME/.config/navidrome/navidrome.toml"
+exec navidrome --configfile "$TOML"
 EOF
 chmod 700 "$SV/navidrome/run"
 ln -sf "$PREFIX/share/termux-services/svlogger" "$SV/navidrome/log/run"

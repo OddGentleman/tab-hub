@@ -24,4 +24,7 @@ BLUETTI ──Bluetooth──► PPSMonitor app on the tablet ──HTTP :8765�
 
 Because the format is the ESP32's, `status_url` can point at a PPS Monitor ESP32 instead, and other phones with PPSMonitor can use the tablet (`<tablet address>:8765`) as their ESP32 address.
 
+## Storage
+The tablet's internal storage is nearly full, so it keeps only the apps, Termux and this repository there. Music for Navidrome and the Syncthing backups go on a high-endurance 64 GB microSD card (`/storage/XXXX-XXXX/Music`, `/storage/XXXX-XXXX/Backups/...`). `termux/setup.sh` points Navidrome at the card, and the bot and `hubctl health` watch the free space on both and report a missing card. See [GUIDE.md, 6.0](GUIDE.md#60-storage-plan-the-microsd-card).
+
 Copy `dashboard/config.example.json` and `bot/config.example.json` to `config.json` and fill them in; those files hold secrets and are ignored by Git.

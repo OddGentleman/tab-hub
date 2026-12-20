@@ -10,7 +10,7 @@ Check the home hub (Galaxy Tab S5e) and report back. CLAUDE.md in this folder de
 2. Report briefly:
    - services that are not `run:`, or endpoints that are not `http 200` (`ppsmonitor` down means the PPSMonitor app stopped sharing station data);
    - tablet battery temperature (warn at 40 °C or above) and charge (it should hover around 85% if *Protect battery* is on);
-   - storage use (warn at 85% or above);
+   - storage use of internal storage and the microSD card (warn at 85% or above, or under 2 GB free on internal storage). Warn loudly if the card is `none found` or the music folder is `NOT READABLE`: music and backups live on the card;
    - how many package updates are pending;
    - errors in the logs. For any service with errors, read more with `ssh home-tab hubctl logs <service> 100` and explain the cause.
 3. If the dashboard or bot look wrong, run `ssh home-tab hubctl dashboard-test` or `bot-test` to see what they produce.

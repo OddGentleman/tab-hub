@@ -5,6 +5,7 @@
   "dashboard_url": "http://127.0.0.1:8080/api/data",
   "navidrome_url": "http://127.0.0.1:4533",
   "storage_path": "/storage/emulated/0",
+  "card_path": "auto",
   "syncthing": {
     "url": "https://127.0.0.1:8384",
     "api_key": "REPLACE_WITH_SYNCTHING_API_KEY",
@@ -18,6 +19,7 @@
     "temp_alert_c": 42,
     "temp_clear_c": 38,
     "disk_alert_percent": 90,
+    "disk_alert_free_gb": 1,
     "service_fail_checks": 2
   },
   "notify": {

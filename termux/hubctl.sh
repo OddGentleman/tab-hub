@@ -10,6 +10,8 @@ LOGS="$PREFIX/var/log/sv"
 ALL="dashboard navidrome hub-bot sshd"
 
 services() { for s in $ALL; do [ -d "$SV/$s" ] && echo "$s"; done; }
+# The microSD card's root (e.g. /storage/1A2B-3C4D), empty without one.
+card() { ls -d /storage/[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-[0-9A-F][0-9A-F][0-9A-F][0-9A-F] 2>/dev/null | head -n 1; }
 
 usage() {
   cat <<EOF
@@ -37,7 +39,14 @@ case "${1:-help}" in
     if command -v termux-battery-status >/dev/null; then
       timeout 15 termux-battery-status 2>/dev/null | tr -d '\n ' ; echo
     else echo "termux-api not installed"; fi
-    echo; echo "== storage"; df -h /storage/emulated/0 2>/dev/null | tail -n 1
+    echo; echo "== storage"
+    df -h /storage/emulated/0 2>/dev/null | tail -n 1 | sed 's/^/internal  /'
+    c=$(card)
+    if [ -n "$c" ]; then df -h "$c" 2>/dev/null | tail -n 1 | sed 's/^/card      /'; else echo "card      none found"; fi
+    m=$(sed -n 's/^MusicFolder *= *"\(.*\)".*/\1/p' "$HOME/.config/navidrome/navidrome.toml" 2>/dev/null | head -n 1)
+    if [ -n "$m" ]; then
+      if [ -r "$m" ]; then echo "music     $m"; else echo "music     $m NOT READABLE (card missing, or run termux-setup-storage)"; fi
+    fi
     echo; echo "== memory";  free -m 2>/dev/null | head -n 2
     echo; echo "== uptime";  uptime 2>/dev/null || cat /proc/uptime
     echo; echo "== package updates"

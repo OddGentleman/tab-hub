@@ -10,10 +10,12 @@ which appears there as `/storage/emulated/0/Hub` (`~/storage/shared/Hub` in Term
 |---|---|---|
 | Dashboard server | `dashboard/server.py` + `index.html`, Termux service `dashboard`, `127.0.0.1:8080` | Shown full-screen by Fully Kiosk. Also records the 24 h station chart (a sampler thread runs every minute). Reloads `config.json` and the page automatically on change. |
 | Telegram bot | `bot/bot.py`, service `hub-bot` | Commands `/status /rate /power /alert`; alert loop. Gets rate, power and air-raid data from the dashboard's `/api/data`. |
-| Navidrome | Termux package, service `navidrome`, port 4533 | Config `~/.config/navidrome/navidrome.toml` on the tablet. Music in `/storage/emulated/0/Music`. |
+| Navidrome | Termux package, service `navidrome`, port 4533 | Config `~/.config/navidrome/navidrome.toml` on the tablet. Music in `/storage/XXXX-XXXX/Music` on the microSD card (`setup.sh` picks the card; internal `/storage/emulated/0/Music` without one). |
 | PPSMonitor | Android app (`C:\Users\Oleksandr\source\repos\PPSMonitor`) | Holds the Bluetooth link to the BLUETTI; *share on the network* serves `:8765/status` and `/power-history`. |
 | SSH | service `sshd`, port 8022 | How Claude Code reaches the tablet. |
 | Syncthing-Fork, Tailscale, Fully Kiosk | Android apps | Configured by hand (see GUIDE.md). Don't change their settings without asking. |
+
+Storage: internal storage is nearly full, so only the apps, Termux and the Hub folder live there. Music and the Syncthing backups (`Backups/...`) live on a 64 GB microSD card at `/storage/XXXX-XXXX` (`ls /storage` shows the id). Syncthing-Fork writes to the card (All files access); Termux can only read it. The bot (`storage_path`, `card_path: "auto"`) and `hubctl health` report both and alert when either is nearly full or the card disappears.
 
 Setup and service definitions: `termux/setup.sh`, which is safe to re-run. Maintenance entry point on the tablet: `termux/hubctl.sh`, installed as `hubctl`.
 
@@ -37,7 +39,7 @@ Setup and service definitions: `termux/setup.sh`, which is safe to re-run. Maint
 
 ## Rules
 - **Ask first** before: `hubctl update`, restarting services, rebooting the tablet, changing PPSMonitor settings on the tablet, anything touching Tailscale, Syncthing or Fully Kiosk settings, and any change to `navidrome.toml`. Read-only checks (`status`, `health`, `logs`, `*-test`) need no confirmation.
-- **Never** delete or move anything under `/storage/emulated/0/Backups` or `Music`, and never open router ports or set `bind` to a public address.
+- **Never** delete or move anything under `Backups` or `Music` (on the card or in `/storage/emulated/0`), and never format or unmount the card, and never open router ports or set `bind` to a public address.
 - Keep the Python **standard-library only** (Termux, no pip dependencies besides `tzdata`).
 - `dashboard/config.json` and `bot/config.json` hold secrets (calendar URLs, bot token, Syncthing API key). Don't print them in full, and keep them out of git.
 - Dashboard page: keep the pure-black background, the pixel shift and the night mode (OLED burn-in). Sizes are in `rem` with `html { font-size: 1vh }`, laid out for 1280×800 CSS px (16:10 landscape); portrait only shrinks the root size and stacks the columns. Check both after layout changes.
