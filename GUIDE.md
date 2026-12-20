@@ -343,15 +343,15 @@ The Termux notification should say **"wake lock held"**. If it doesn't, pull dow
 
 | Left half | Right half |
 |---|---|
-| Large clock with seconds, the date, and the current air-raid status for your oblast | Current weather: feels-like, humidity, wind and gusts, pressure, sunrise and sunset |
-| **Power block:** BLUETTI charge, runtime or time to full, watts in and out, grid status, the next outage or restoration with a countdown | The next 24 hours in 2-hour steps, with rain probability |
+| Large clock, the date, the current air-raid status for your oblast, and the **tablet's own battery** (charge, charging, temperature when hot) | Current weather: feels-like, humidity, wind and gusts, pressure, sunrise and sunset |
+| **Power block:** BLUETTI charge ring, runtime or time to full, watts in and out, grid status, the next outage or restoration with a countdown | The next 24 hours in 2-hour steps, with rain probability |
 | Outage schedule bars for **today and tomorrow** | 7-day forecast (weekends highlighted) |
 | **24-hour chart:** charge line, outages shaded red, load in grey | Calendar events for the next 7 days, from as many calendars as you like |
 | **NBU USD and EUR** rates with change, tomorrow's rate once published, and 30-day trend lines | |
 
 A red **air-raid banner** appears across the top during an alert (see 8.7).
 
-**How it works:** `dashboard/server.py` (Python standard library only) fetches weather from **Open-Meteo** (free, no key), rates from the **NBU's official API**, your calendars' **iCal (.ics) links**, the station from the **PPSMonitor app** running on the same tablet, the outage schedule from **Prykarpattiaoblenergo**, and air-raid alerts. It caches each source and keeps showing the last good data if the internet drops; errors appear as a small red line at the bottom right. `index.html` draws the screen and refreshes every 30 seconds.
+**How it works:** `dashboard/server.py` (Python standard library only) fetches weather from **Open-Meteo** (free, no key), rates from the **NBU's official API**, your calendars' **iCal (.ics) links**, the station from the **PPSMonitor app** running on the same tablet, the outage schedule from **Prykarpattiaoblenergo**, and air-raid alerts; the tablet's battery comes from its kernel files. It caches each source and keeps showing the last good data if the internet drops; errors appear as a small red line at the bottom right (a missing station shows in the power card instead). `index.html` draws the screen and refreshes every 30 seconds.
 
 ### 8.1 Edit the config (on the PC)
 Open `C:\Users\Oleksandr\source\repos\tab-hub\dashboard\config.json` in VS Code. Every save syncs to the tablet, and the server reloads the config by itself.

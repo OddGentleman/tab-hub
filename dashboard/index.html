@@ -7,151 +7,182 @@
 <title>Home dashboard</title>
 <style>
   /* Laid out for the Galaxy Tab S5e in landscape (16:10, 1280x800 CSS px).
-     1rem = 1vh, so everything scales with the screen height; portrait mode only changes the root size. */
+     1rem = 1vh, so everything scales with the screen height; portrait mode only changes the root size.
+     Dark cards on a black page: unlit pixels between cards on OLED, soft tinted colours instead of pure ones. */
   html { font-size: 1vh; }
   :root {
-    --bg: #000;            /* pure black = pixels off on OLED */
-    --fg: #e8e8e8;
-    --dim: #8a8a8a;
-    --faint: #3a3a3a;
-    --accent: #4f9cf9;
-    --up: #e5484d;         /* UAH weaker (rate up), power off */
-    --down: #46a758;       /* UAH stronger (rate down), power on */
-    --warn: #f5a524;
+    --bg: #000;
+    --card: #111317;       /* card surface */
+    --card-2: #191c22;     /* inset surfaces: bars, chips */
+    --line: #23262e;
+    --fg: #eceef2;
+    --dim: #8b919e;
+    --faint: #4a4f5a;
+    --accent: #8ab4f8;     /* soft blue */
+    --accent-2: #b39ddb;   /* soft violet */
+    --up: #f28b82;         /* soft coral: UAH weaker (rate up), power off */
+    --down: #81c995;       /* soft mint: UAH stronger (rate down) */
+    --ok: #7fc8d8;         /* soft teal: power on */
+    --warn: #fdd663;
+    --radius: 2.6rem;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--bg); color: var(--fg);
-    font-family: "Roboto", "Segoe UI", system-ui, sans-serif; overflow: hidden;
-    -webkit-user-select: none; user-select: none; cursor: none; }
-  #root { position: absolute; inset: 0; padding: 3rem 3vw 3.5rem; display: grid;
-    grid-template-columns: 47fr 53fr; gap: 3vw; transition: transform 2s ease, opacity 2s ease; }
-  .col { display: flex; flex-direction: column; min-height: 0; }
+    font-family: "Google Sans", "Roboto", "Segoe UI", system-ui, sans-serif; overflow: hidden;
+    -webkit-user-select: none; user-select: none; cursor: none; -webkit-font-smoothing: antialiased; }
+  #root { position: absolute; inset: 0; padding: 2.4rem 2vw; display: grid;
+    grid-template-columns: 46fr 54fr; gap: 1.6rem 1.4vw; transition: transform 2s ease, opacity 2s ease, top .4s ease; }
+  .col { display: flex; flex-direction: column; gap: 1.6rem; min-height: 0; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 2.2rem 2.6rem; flex: none; min-width: 0;
+    transition: background 2s ease; }
+  .card:empty, #rates:empty { display: none; }
   .tnum { font-variant-numeric: tabular-nums; }
-  .lbl { font-size: 2.5rem; color: var(--dim); letter-spacing: .05em; text-transform: uppercase; }
+  .lbl { font-size: 2.2rem; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
 
   /* clock */
-  #time { font-size: 18.5rem; font-weight: 200; line-height: .92; letter-spacing: -.02em;
-    font-variant-numeric: tabular-nums; }
-  #secs { font-size: 6rem; color: var(--dim); font-weight: 300; margin-left: .8rem; }
-  #date { font-size: 4.4rem; margin-top: .2rem; }
-  #raidlog { font-size: 2.7rem; color: var(--dim); margin-top: .6rem; flex: none; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; }
-  #raidlog:empty { display: none; }
-  #raidlog b { color: var(--fg); font-weight: 400; }
-  #raidlog.on { color: #ff6b70; }
+  #clock { padding: 1.6rem 2.6rem 2.2rem; }
+  #time { font-size: 17rem; font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #date { font-size: 3.8rem; color: var(--dim); margin-top: .2rem; }
+  .chips { display: flex; gap: 1rem; margin-top: 1.6rem; flex-wrap: nowrap; min-width: 0; }
+  .chip { display: inline-flex; align-items: center; gap: .9rem; height: 4.6rem; padding: 0 1.8rem; border-radius: 2.3rem;
+    background: var(--card-2); font-size: 2.5rem; color: var(--dim); white-space: nowrap; min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .chip:empty { display: none; }
+  .chip b { color: var(--fg); font-weight: 500; }
+  #raidlog { flex: 1 1 auto; }
+  #raidlog.on { background: rgba(242, 139, 130, .16); color: #f6aea9; }
   #raidlog.on b { color: #fff; }
-  #raidlog.off b { color: var(--down); }
+  #raidlog.off b { color: var(--fg); }
+  #tablet { flex: none; }
+  #tablet.low { background: rgba(242, 139, 130, .16); color: #f6aea9; }
+  #tablet.hot { background: rgba(253, 214, 99, .14); color: var(--warn); }
+  .mini-batt { position: relative; width: 4rem; height: 2.1rem; border: .3rem solid currentColor; border-radius: .6rem;
+    flex: none; opacity: .9; }
+  .mini-batt::after { content: ""; position: absolute; right: -.9rem; top: .45rem; width: .5rem; height: .9rem;
+    background: currentColor; border-radius: 0 .3rem .3rem 0; }
+  .mini-batt i { position: absolute; left: .25rem; top: .25rem; bottom: .25rem; border-radius: .25rem; background: currentColor; }
 
   /* power: station + grid + schedule + 24 h history */
-  #power { margin-top: 1.6rem; border-top: 1px solid var(--faint); padding-top: 1.4rem; flex: none; }
-  #power:empty { display: none; }
-  .pw-row { display: flex; align-items: center; gap: 1.6rem; }
-  .batt { position: relative; width: 9rem; height: 4.6rem; border: .5rem solid var(--dim); border-radius: 1rem; flex: none; }
-  .batt::after { content: ""; position: absolute; right: -1.5rem; top: 1.2rem; width: 1rem; height: 1.6rem;
-    background: var(--dim); border-radius: 0 .5rem .5rem 0; }
-  .batt-fill { position: absolute; left: .4rem; top: .4rem; bottom: .4rem; border-radius: .4rem; }
-  .pw-pct { font-size: 7rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; margin-left: 1rem; }
-  .pw-side { display: flex; flex-direction: column; gap: .2rem; font-size: 2.7rem; color: var(--dim);
-    font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .grid { font-size: 3.6rem; padding: .4rem 1.6rem; border-radius: 1.2rem; margin-left: auto; white-space: nowrap; }
-  .grid small { font-size: 2.4rem; opacity: .85; }
-  .grid.on { color: var(--down); border: 1px solid var(--down); }
-  .grid.off { color: #fff; background: var(--up); }
-  .grid.unk { color: var(--dim); border: 1px solid var(--faint); }
-  .pw-next { font-size: 3.1rem; color: var(--dim); margin-top: 1rem; white-space: nowrap;
+  .pw-row { display: flex; align-items: center; gap: 1.8rem; }
+  .ring { width: 11rem; height: 11rem; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 3.6rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ring span small { font-size: .55em; color: var(--dim); margin-left: .2rem; font-weight: 400; }
+  .pw-side { display: flex; flex-direction: column; gap: .5rem; font-size: 2.6rem; color: var(--dim);
+    font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; }
+  .pw-side .big { font-size: 3.4rem; color: var(--fg); }
+  .pw-none { display: flex; align-items: center; gap: 1.4rem; font-size: 3rem; color: var(--dim); }
+  .pw-none small { display: block; font-size: 2.2rem; color: var(--faint); margin-top: .3rem; }
+  .pw-none .ico { width: 6rem; height: 6rem; border-radius: 50%; background: var(--card-2); display: flex;
+    align-items: center; justify-content: center; font-size: 3rem; flex: none; }
+  .grid { font-size: 2.8rem; font-weight: 500; padding: 1rem 2rem; border-radius: 2.4rem; margin-left: auto;
+    white-space: nowrap; flex: none; }
+  .grid small { font-size: 2.1rem; font-weight: 400; opacity: .8; display: block; text-align: center; }
+  .grid.on { color: var(--ok); background: rgba(127, 200, 216, .13); }
+  .grid.off { color: #ffd9d6; background: rgba(242, 139, 130, .28); }
+  .grid.unk { color: var(--dim); background: var(--card-2); }
+  .pw-next { font-size: 2.7rem; color: var(--dim); margin-top: 1.8rem; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .pw-next b { color: var(--fg); font-weight: 400; }
-  .sched-row { display: grid; grid-template-columns: 13rem 1fr; align-items: center; gap: 1.2rem; margin-top: .8rem; }
-  .sched-row .lbl { font-size: 2.3rem; }
-  .sched { position: relative; height: 2rem; background: #1c2a1e; border-radius: 1rem; overflow: hidden; }
-  .sched.unknown { background: repeating-linear-gradient(135deg, #1a1a1a 0 1rem, #000 1rem 2rem); }
-  .sched .off { position: absolute; top: 0; bottom: 0; background: var(--up); opacity: .8; }
-  .sched .now { position: absolute; top: -.2rem; bottom: -.2rem; width: .6rem; background: #fff; border-radius: .3rem; }
-  .sched-na { font-size: 2.3rem; color: var(--faint); position: absolute; inset: 0; display: flex;
+  .pw-next b { color: var(--fg); font-weight: 500; }
+  .sched-row { display: grid; grid-template-columns: 12rem 1fr; align-items: center; gap: 1.2rem; margin-top: 1rem; }
+  .sched-row .lbl { font-size: 1.9rem; }
+  .sched { position: relative; height: 1.8rem; background: var(--card-2); border-radius: .9rem; overflow: hidden; }
+  .sched.unknown { background: repeating-linear-gradient(135deg, var(--card-2) 0 .9rem, var(--card) .9rem 1.8rem); }
+  .sched .off { position: absolute; top: 0; bottom: 0; background: var(--up); opacity: .75; }
+  .sched .now { position: absolute; top: 0; bottom: 0; width: .5rem; background: #fff; border-radius: .25rem; }
+  .sched-na { font-size: 1.9rem; color: var(--faint); position: absolute; inset: 0; display: flex;
     align-items: center; justify-content: center; }
-  .axis { display: flex; justify-content: space-between; font-size: 2.1rem; color: #5a5a5a; margin-top: .3rem;
+  .axis { display: flex; justify-content: space-between; font-size: 1.8rem; color: var(--faint); margin-top: .4rem;
     font-variant-numeric: tabular-nums; }
-  .sched-axis { margin-left: 14.2rem; }
-  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.2rem; }
-  .chart-head .leg { font-size: 2.2rem; color: #6a6a6a; }
-  .chart-head .leg i { display: inline-block; width: 2.4rem; height: 1rem; border-radius: .3rem; margin: 0 .5rem 0 1.4rem;
-    vertical-align: middle; }
-  .chart { width: 100%; height: 9rem; display: block; margin-top: .6rem; }
+  .sched-axis { margin-left: 13.2rem; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.8rem; }
+  .chart-head .leg { font-size: 1.9rem; color: var(--dim); }
+  .chart-head .leg i { display: inline-block; width: 1.4rem; height: 1.4rem; border-radius: 50%; margin: 0 .5rem 0 1.4rem;
+    vertical-align: -.15rem; }
+  .chart { width: 100%; height: 8rem; display: block; margin-top: .6rem; }
 
   /* rates */
-  #rates { margin-top: auto; display: flex; gap: 3vw; border-top: 1px solid var(--faint); padding-top: 1.2rem; flex: none; }
-  #rates:empty { display: none; }
-  .rate { flex: 1; min-width: 0; }
-  .rate-main { display: flex; align-items: baseline; gap: 1.2rem; }
-  .rate-val { font-size: 5.6rem; font-weight: 300; font-variant-numeric: tabular-nums; }
-  .rate-delta { font-size: 2.7rem; font-variant-numeric: tabular-nums; }
-  .rate-next { font-size: 2.4rem; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .spark { width: 100%; height: 3.6rem; display: block; margin-top: .4rem; }
+  #rates { margin-top: auto; display: flex; gap: 1.4vw; padding: 0; background: none; }
+  .rate { flex: 1; min-width: 0; background: var(--card); border-radius: var(--radius); padding: 1.8rem 2.4rem 1.4rem; }
+  .rate-main { display: flex; align-items: baseline; gap: 1.2rem; margin-top: .4rem; }
+  .rate-val { font-size: 5rem; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .rate-delta { font-size: 2.2rem; font-variant-numeric: tabular-nums; padding: .3rem 1rem; border-radius: 1.4rem; font-weight: 500; }
+  .rate-delta.up { background: rgba(242, 139, 130, .14); }
+  .rate-delta.down { background: rgba(129, 201, 149, .13); }
+  .rate-next { font-size: 2.1rem; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap;
+    margin-top: .4rem; overflow: hidden; text-overflow: ellipsis; }
+  .rate-next .rate-delta { padding: 0; background: none; font-size: 2.1rem; }
+  .spark { width: 100%; height: 3.6rem; display: block; margin-top: .6rem; }
   .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--dim); }
 
   /* air-raid banner */
-  #raid { position: absolute; left: 0; right: 0; top: 0; height: 10rem; z-index: 5; display: none;
-    align-items: center; gap: 2vw; padding: 0 3vw; font-size: 5.5rem; color: #fff; background: #a3001a; }
-  #raid .pulse { width: 3rem; height: 3rem; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; flex: none; }
-  #raid .sub { font-size: 3.8rem; opacity: .85; margin-left: auto; white-space: nowrap; }
-  #raid.clear { background: #0f4d26; }
+  #raid { position: absolute; left: 2vw; right: 2vw; top: 2.4rem; height: 9rem; z-index: 5; display: none;
+    align-items: center; gap: 2vw; padding: 0 3vw; font-size: 4.6rem; font-weight: 500; color: #fff;
+    background: #b3261e; border-radius: var(--radius); }
+  #raid .pulse { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; flex: none; }
+  #raid .sub { font-size: 3.2rem; font-weight: 400; opacity: .85; margin-left: auto; white-space: nowrap; }
+  #raid.clear { background: #1e4d5a; }
   #raid.clear .pulse { animation: none; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
   body.raid #raid { display: flex; }
-  body.raid #root { top: 10rem; }
-  body.raid #time { font-size: 13rem; }
-  body.raid .spark, body.raid .rate-next { display: none; }
-  body.raid .chart { height: 6rem; }
+  body.raid #root { top: 11rem; }
+  body.raid #time { font-size: 12rem; }
+  body.raid .spark, body.raid .rate-next, body.raid .chips #tablet { display: none; }
+  body.raid .chart { height: 5rem; }
 
   /* weather */
   #wx-now { display: flex; align-items: center; gap: 2rem; }
-  #wx-icon { font-size: 10rem; line-height: 1; }
-  #wx-temp { font-size: 10rem; font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; }
-  #wx-now > div:last-child { min-width: 0; }
-  #wx-desc { font-size: 3.8rem; white-space: nowrap; }
-  #wx-meta { font-size: 2.6rem; color: var(--dim); margin-top: .4rem; line-height: 1.35; white-space: nowrap; }
+  #wx-icon { font-size: 9rem; line-height: 1; }
+  #wx-temp { font-size: 10rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  #wx-now > div:last-child { min-width: 0; margin-left: .6rem; }
+  #wx-desc { font-size: 3.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #wx-meta { font-size: 2.3rem; color: var(--dim); margin-top: .5rem; line-height: 1.45; white-space: nowrap; }
   #wx-hours, #wx-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     text-align: center; font-variant-numeric: tabular-nums; }
-  #wx-hours { margin-top: 1.8rem; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); padding: 1rem 0; }
-  #wx-days { margin-top: 1rem; }
-  .cell .t .mm { font-size: .7em; color: #5a5a5a; }
-  .cell .t { font-size: 2.4rem; color: var(--dim); white-space: nowrap; }
-  .cell .i { font-size: 4.2rem; line-height: 1.3; }
-  .cell .v { font-size: 3.2rem; white-space: nowrap; }
-  .cell .p { font-size: 2.3rem; color: var(--accent); min-height: 2.6rem; white-space: nowrap; }
+  #wx-hours { margin-top: 2rem; padding: 1.2rem .6rem; background: var(--card-2); border-radius: 2rem; }
+  #wx-days { margin-top: 1.2rem; gap: .6rem; }
+  #wx-days .cell { padding: 1rem 0 .6rem; border-radius: 1.8rem; }
+  .cell .t .mm { font-size: .7em; color: var(--faint); }
+  .cell .t { font-size: 2.1rem; color: var(--dim); white-space: nowrap; }
+  .cell .i { font-size: 3.8rem; line-height: 1.35; }
+  .cell .v { font-size: 2.8rem; white-space: nowrap; }
+  .cell .p { font-size: 2rem; color: var(--accent); min-height: 2.4rem; white-space: nowrap; }
   .no-pop .cell .p { display: none; }
   .cell .lo { color: var(--dim); }
   #wx-days .cell .t { text-transform: capitalize; }
-  #wx-days .cell.wknd .t { color: #c98a8a; }
+  #wx-days .cell.wknd .t { color: var(--up); }
 
   /* agenda */
-  #agenda { margin-top: 1.4rem; flex: 1; min-height: 0; overflow: hidden; position: relative;
-    border-top: 1px solid var(--faint); padding-top: 1.4rem; }
+  #agenda { flex: 1; min-height: 0; overflow: hidden; position: relative; }
   #agenda::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5rem;
-    background: linear-gradient(transparent, var(--bg)); }
-  .day { font-size: 2.6rem; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; margin: 1.2rem 0 .4rem; }
+    background: linear-gradient(transparent, var(--card)); border-radius: 0 0 var(--radius) var(--radius); }
+  .day { font-size: 2.1rem; color: var(--dim); letter-spacing: .08em; font-weight: 500;
+    margin: 1.8rem 0 .6rem; }
   .day:first-child { margin-top: 0; }
-  .ev { display: grid; grid-template-columns: 1.2rem 17rem 1fr; align-items: baseline; gap: 1.4rem;
-    font-size: 3.6rem; line-height: 1.4; white-space: nowrap; }
-  .ev .dot { width: 1.2rem; height: 1.2rem; border-radius: 50%; align-self: center; }
-  .ev .when { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 3rem; overflow: hidden; text-overflow: ellipsis; }
+  .day::first-letter { text-transform: uppercase; }
+  #power { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .ev { display: grid; grid-template-columns: .7rem 15rem 1fr; align-items: center; gap: 1.6rem;
+    font-size: 3.2rem; line-height: 1.25; white-space: nowrap; padding: .9rem 0; }
+  .ev .dot { width: .7rem; height: 3.6rem; border-radius: .35rem; }
+  .ev .when { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 2.6rem; overflow: hidden; text-overflow: ellipsis; }
   .ev .what { overflow: hidden; text-overflow: ellipsis; }
-  .ev .loc { color: var(--dim); font-size: 2.8rem; margin-left: 1rem; }
+  .ev .loc { color: var(--dim); font-size: 2.4rem; margin-left: 1rem; }
   .ev.now .when { color: var(--accent); }
-  .empty { color: var(--dim); font-size: 3.6rem; }
+  .empty { color: var(--dim); font-size: 3rem; }
 
-  #status { position: absolute; right: 3vw; bottom: 1rem; font-size: 2.2rem; color: var(--faint); }
+  #status { position: absolute; right: 3vw; bottom: .6rem; font-size: 1.8rem; color: var(--faint); }
   #status.err { color: var(--up); }
 
-  /* night mode: only the clock, dimmed */
+  /* night mode: only the clock, dimmed, no card surfaces */
   body.night #root { opacity: var(--night-opacity, .25); }
+  body.night .card, body.night .rate { background: transparent; }
   body.night .hide-night { visibility: hidden; }
 
   /* portrait (tablet turned 90°): one column, everything a bit smaller */
   @media (orientation: portrait) {
     html { font-size: .56vh; }
-    #root { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 3rem; padding: 4rem 5vw; }
-    #wx-hours { margin-top: 1.4rem; }
+    #root { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 3rem 4vw; }
   }
 </style>
 </head>
@@ -159,21 +190,25 @@
 <div id="raid"><span class="pulse"></span><span id="raid-text"></span><span class="sub" id="raid-sub"></span></div>
 <div id="root">
   <div class="col">
-    <div><span id="time">--:--</span><span id="secs"></span></div>
-    <div id="date"></div>
-    <div id="raidlog" class="hide-night"></div><!-- current air-raid status -->
-    <div id="power" class="hide-night"></div>
+    <section class="card" id="clock">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+      <div class="chips hide-night"><div id="raidlog" class="chip"></div><div id="tablet" class="chip"></div></div>
+    </section>
+    <section class="card hide-night" id="power"></section>
     <div id="rates" class="hide-night"></div>
   </div>
   <div class="col hide-night">
-    <div id="wx-now">
-      <div id="wx-icon"></div>
-      <div id="wx-temp"></div>
-      <div><div id="wx-desc"></div><div id="wx-meta"></div></div>
-    </div>
-    <div id="wx-hours"></div>
-    <div id="wx-days"></div>
-    <div id="agenda"></div>
+    <section class="card" id="weather">
+      <div id="wx-now">
+        <div id="wx-icon"></div>
+        <div id="wx-temp"></div>
+        <div><div id="wx-desc"></div><div id="wx-meta"></div></div>
+      </div>
+      <div id="wx-hours"></div>
+      <div id="wx-days"></div>
+    </section>
+    <section class="card" id="agenda"></section>
   </div>
 </div>
 <div id="status"></div>
@@ -186,7 +221,8 @@ const T = {
         allday: "all day", noevents: "Nothing planned", nbu: "NBU", from: "from",
         until: "until", updated: "updated", offline: "server unreachable",
         h: "h", min: "min", in: "in", gridOn: "⚡ Power on", gridOff: "Power off", gridUnk: "Grid ?",
-        planned: "by schedule", left: "left", toFull: "full in", noStation: "Station: no data",
+        planned: "by schedule", left: "left", toFull: "full in", noStation: "Station not connected",
+        noStationHint: "turn on sharing in PPSMonitor", tablet: "Tablet", station: "Station", out: "out", inW: "in",
         nextOff: "Outage at", nextOn: "Power back at", noOutToday: "No outages planned", notPublished: "not published yet",
         noOutKnown: "No more outages planned", queue: "queue", raid: "AIR-RAID ALERT", raidPart: "AIR-RAID ALERT (part of region)",
         allClear: "All clear", since: "since", chart: "Last 24 hours", charge: "charge", noGrid: "no power", load: "load",
@@ -199,7 +235,8 @@ const T = {
         allday: "весь день", noevents: "Подій немає", nbu: "НБУ", from: "з",
         until: "до", updated: "оновлено", offline: "сервер недоступний",
         h: "год", min: "хв", in: "через", gridOn: "⚡ Світло є", gridOff: "Світла нема", gridUnk: "Мережа ?",
-        planned: "за графіком", left: "залишилось", toFull: "повна через", noStation: "Станція: немає даних",
+        planned: "за графіком", left: "залишилось", toFull: "повна через", noStation: "Станція не підключена",
+        noStationHint: "увімкни обмін даними в PPSMonitor", tablet: "Планшет", station: "Станція", out: "віддає", inW: "отримує",
         nextOff: "Відключення о", nextOn: "Увімкнення о", noOutToday: "Відключень не заплановано", notPublished: "ще не опубліковано",
         noOutKnown: "Більше відключень не заплановано", queue: "черга", raid: "ПОВІТРЯНА ТРИВОГА", raidPart: "ТРИВОГА (частина області)",
         allClear: "Відбій тривоги", since: "з", chart: "За 24 години", charge: "заряд", noGrid: "без світла", load: "споживання",
@@ -237,14 +274,12 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 function tick() {
   const now = new Date();
   $("time").textContent = hm(now);
-  $("secs").textContent = fmt({ second: "2-digit" }, now).padStart(2, "0");
   $("date").textContent = cap(fmt({ weekday: "long", day: "numeric", month: "long" }, now));
   if (NIGHT) {
     const cur = hm(now), { start, end } = NIGHT;
     const night = !document.body.classList.contains("raid") &&     // an alert overrides night mode
       (start > end ? (cur >= start || cur < end) : (cur >= start && cur < end));
     document.body.classList.toggle("night", night);
-    $("secs").style.display = night ? "none" : "";
   }
 }
 
@@ -311,11 +346,11 @@ function historyChart(hist) {
   const ticks = [0, 6, 12, 18, 24].map(k => `<span>${k === 24 ? "" : hm(new Date((start + k * 3600) * 1000))}</span>`).join("");
   const grid = [25, 50, 75].map(p => `<line x1="0" x2="${W}" y1="${H - 4 - p / 100 * (H - 8)}" y2="${H - 4 - p / 100 * (H - 8)}"/>`).join("");
   return `<div class="chart-head"><span class="lbl">${L.chart}</span><span class="leg">
-      <i style="background:var(--accent)"></i>${L.charge}<i style="background:var(--up);opacity:.5"></i>${L.noGrid}<i style="background:#555"></i>${L.load} ≤ ${Math.round(maxOut)} W</span></div>
+      <i style="background:var(--accent)"></i>${L.charge}<i style="background:var(--up);opacity:.5"></i>${L.noGrid}<i style="background:#4a5163"></i>${L.load} ≤ ${Math.round(maxOut)} W</span></div>
     <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <g fill="var(--up)" opacity=".28">${off}</g>
-      <g stroke="#222" stroke-width="1" vector-effect="non-scaling-stroke">${grid}</g>
-      <g fill="#555" opacity=".7">${area}</g>
+      <g stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke">${grid}</g>
+      <g fill="#4a5163" opacity=".6">${area}</g>
       <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
     </svg><div class="axis">${ticks}<span>${hm(new Date())}</span></div>`;
 }
@@ -326,19 +361,21 @@ function renderPower(st, sch, hist) {
   let html = '<div class="pw-row">';
   const ok = s && !s.stale && s.battery !== null && s.battery !== undefined;
   if (ok) {
-    const b = Math.round(s.battery), col = b > 50 ? "var(--down)" : b > 20 ? "var(--warn)" : "var(--up)";
-    html += `<span class="batt"><span class="batt-fill" style="width:calc(${b}% - .8rem);background:${col}"></span></span>
-             <span class="pw-pct">${b}%</span>`;
-    const side = [];
-    if (s.charging && s.time_to_full_minutes > 0) side.push(`⚡ ${L.toFull} ${dur(s.time_to_full_minutes)}`);
-    else if (s.remaining_minutes > 0) side.push(`⏱ ${L.left} ${dur(s.remaining_minutes)}`);
+    const b = Math.round(s.battery), col = b > 30 ? "var(--accent)" : b > 15 ? "var(--warn)" : "var(--up)";
+    const C = 2 * Math.PI * 42;
+    html += `<span class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--card-2)" stroke-width="9"/>
+        <circle cx="50" cy="50" r="42" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"
+          stroke-dasharray="${(C * b / 100).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${b}<small>%</small></span></span>`;
+    const side = [`<span class="lbl">${L.station}</span>`];
+    if (s.charging && s.time_to_full_minutes > 0) side.push(`<span class="big">⚡ ${L.toFull} ${dur(s.time_to_full_minutes)}</span>`);
+    else if (s.remaining_minutes > 0) side.push(`<span class="big">${L.left} ${dur(s.remaining_minutes)}</span>`);
     const w = [];
-    if (s.output_watts !== null && s.output_watts !== undefined) w.push(`↓ ${Math.round(s.output_watts)} W`);
-    if (s.input_watts > 0) w.push(`↑ ${Math.round(s.input_watts)} W`);
-    if (w.length) side.push(w.join(" · "));
-    html += `<span class="pw-side">${side.map(x => `<span>${x}</span>`).join("")}</span>`;
+    if (s.output_watts !== null && s.output_watts !== undefined) w.push(`${L.out} ${Math.round(s.output_watts)} W`);
+    if (s.input_watts > 0) w.push(`${L.inW} ${Math.round(s.input_watts)} W`);
+    if (w.length) side.push(`<span>${w.join(" · ")}</span>`);
+    html += `<span class="pw-side">${side.join("")}</span>`;
   } else {
-    html += `<span class="pw-side" style="font-size:3.4rem">🔋 ${L.noStation}</span>`;
+    html += `<span class="pw-none"><span class="ico">🔌</span><span>${L.noStation}<small>${L.noStationHint}</small></span></span>`;
   }
   // actual grid state from the station; otherwise the planned state from the schedule
   let grid = ok ? s.grid_present : null, plannedTag = "";
@@ -366,6 +403,16 @@ function renderPower(st, sch, hist) {
   $("power").innerHTML = html;
 }
 
+function renderTablet(t) {
+  const el = $("tablet");
+  if (!t || t.pct === null || t.pct === undefined) { el.innerHTML = ""; el.className = "chip"; return; }
+  const charging = t.status === "charging" || t.status === "full" || t.plugged;
+  const hot = t.temp !== null && t.temp !== undefined && t.temp >= 40;
+  el.className = "chip" + (hot ? " hot" : t.pct <= 20 && !charging ? " low" : "");
+  el.innerHTML = `<span class="mini-batt"><i style="width:calc(${Math.max(4, t.pct)}% - .5rem)"></i></span>` +
+    `${L.tablet} <b>${t.pct}%</b>${charging ? " ⚡" : ""}${hot ? ` · ${Math.round(t.temp)}°C` : ""}`;
+}
+
 function renderRaid(r) {
   const a = r && r.data;
   const recentClear = a && !a.active && a.ended_at && (Date.now() - new Date(a.ended_at)) < 15 * 60000;
@@ -373,7 +420,7 @@ function renderRaid(r) {
   document.body.classList.toggle("raid", !!show);
   // current alert status under the date
   const st = $("raidlog");
-  st.className = a ? (a.active ? "on" : "off") : "";
+  st.className = "chip" + (a ? (a.active ? " on" : " off") : "");
   if (!a) st.innerHTML = "";
   else if (a.active) {
     st.innerHTML = `${a.partial ? L.raidStPart : L.raidStOn} · ${esc(a.region)}` +
@@ -399,7 +446,7 @@ function sparkline(hist) {
   const pts = v.map((r, i) => `${(i / Math.max(1, v.length - 1) * W).toFixed(1)},${(H - 3 - (r - min) / ((max - min) || 1) * (H - 6)).toFixed(1)}`);
   const last = pts[pts.length - 1].split(",");
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <polyline points="${pts.join(" ")}" fill="none" stroke="#666" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts.join(" ")}" fill="none" stroke="var(--faint)" stroke-width="2" vector-effect="non-scaling-stroke"/>
     <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="var(--accent)"/></svg>`;
 }
 
@@ -473,7 +520,8 @@ async function refresh() {
     renderAgenda(d.calendar.data);
     renderPower(d.station, d.schedule, d.station_history);
     renderRaid(d.air_raid);
-    const errs = [d.weather.error, d.rates.error, d.calendar.error, d.station.error, d.schedule.error,
+    renderTablet(d.tablet);
+    const errs = [d.weather.error, d.rates.error, d.calendar.error, d.schedule.error,
                   d.air_raid.error, ...((d.calendar.data || {}).errors || [])].filter(Boolean);
     $("status").className = errs.length ? "err" : "";
     $("status").textContent = errs.length ? "⚠ " + errs.join(" | ").slice(0, 200) : `${L.updated} ${hm(new Date())}`;

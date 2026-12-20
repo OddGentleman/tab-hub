@@ -848,6 +848,39 @@ def _utc(iso):
 
 # --------------------------------------------------------------------------- HTTP
 
+def get_tablet():
+    """This tablet's own battery, from the kernel files (readable in Termux on the Tab S5e).
+    None where they don't exist, e.g. when the dashboard runs on a PC."""
+    base = "/sys/class/power_supply/"
+
+    def read(name):
+        with open(base + name) as f:
+            return f.read().strip()
+
+    try:
+        pct = int(read("battery/capacity"))
+    except (OSError, ValueError):
+        return None
+    out = {"pct": pct, "status": None, "temp": None, "plugged": None}
+    try:
+        out["status"] = read("battery/status").lower()       # charging / discharging / full / not charging
+    except OSError:
+        pass
+    try:
+        out["temp"] = int(read("battery/temp")) / 10
+    except (OSError, ValueError):
+        pass
+    online = []
+    for src in ("ac", "usb", "wireless"):
+        try:
+            online.append(read(src + "/online") == "1")
+        except OSError:
+            pass
+    if online:
+        out["plugged"] = any(online)
+    return out
+
+
 CONFIG = None
 CACHES = {"weather": Cached(get_weather), "rates": Cached(get_rates), "calendar": Cached(get_calendar),
           "station": Cached(get_station), "schedule": Cached(get_schedule), "air_raid": Cached(get_air_raid)}
@@ -878,6 +911,7 @@ def build_payload():
         "schedule": schedule,
         "air_raid": CACHES["air_raid"].get(cfg, ttl["air_raid"]),
         "station_history": {"slot_seconds": StationHistory.SLOT, "rows": HISTORY.rows()},
+        "tablet": get_tablet(),
     }
 
 
